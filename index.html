@@ -1,0 +1,2179 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Sistema de Avaliação de Investimento — Cana-de-Açúcar</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,500;9..144,600&family=Inter:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js"></script>
+<style>
+  :root{
+    --bg: #F2F1E7;
+    --surface: #FFFFFF;
+    --surface-sunken: #E9EAE2;
+    --border: #DCDCD0;
+    --border-strong: #C5C6B6;
+    --ink: #191E1D;
+    --ink-soft: #52564F;
+    --ink-faint: #838A81;
+    --cane: #1D5C57;
+    --cane-dark: #123B38;
+    --cane-bright: #5FBBAE;
+    --cane-tint: #E1EDEB;
+    --clay: #C9A15D;
+    --clay-dark: #9C7A3E;
+    --clay-tint: #F5EEDC;
+    --soil: #0F2A28;
+    --soil-line: #1F4643;
+    --soil-text: #DCE7E4;
+    --soil-text-dim: #74928D;
+    --good: #2E7D46;
+    --good-tint: #E3F0E4;
+    --warn: #A87A16;
+    --warn-tint: #F7EDD9;
+    --bad: #A5402E;
+    --bad-tint: #F6E4E0;
+    --radius: 10px;
+    --radius-lg: 14px;
+    --shadow-card: 0 1px 2px rgba(15,42,40,0.05), 0 6px 16px -4px rgba(15,42,40,0.09);
+    --font-display: 'Fraunces', serif;
+    --font-body: 'Inter', sans-serif;
+    --font-mono: 'IBM Plex Mono', monospace;
+  }
+  *{ box-sizing: border-box; }
+  body{
+    margin:0; background: var(--bg); color: var(--ink);
+    font-family: var(--font-body); font-size: 14px; line-height: 1.55;
+  }
+
+  header.page{ margin-bottom: 2.25rem; }
+  header.page .eyebrow{
+    font-family: var(--font-mono); font-size: 11px; letter-spacing: 0.08em;
+    text-transform: uppercase; color: var(--cane); font-weight: 500; margin: 0 0 6px;
+  }
+  header.page h1{
+    font-family: var(--font-display); font-weight: 500; font-size: 32px;
+    margin: 0 0 8px; color: var(--ink); letter-spacing: -0.01em;
+  }
+  header.page p{ margin: 0; color: var(--ink-soft); max-width: 640px; font-size: 14.5px; }
+
+  section.block{ margin-bottom: 2.5rem; }
+  .block-head{ display:flex; align-items:baseline; justify-content:space-between; gap: 1rem; margin-bottom: 1rem; flex-wrap: wrap; }
+  .block-head h2{ font-family: var(--font-display); font-weight: 500; font-size: 20px; margin: 0; }
+  .block-head .hint{ font-size: 12.5px; color: var(--ink-faint); }
+
+  .card{
+    background: var(--surface); border: 0.5px solid var(--border);
+    border-radius: var(--radius-lg); padding: 1.5rem; box-shadow: var(--shadow-card);
+  }
+
+  .grid-form{ display:grid; grid-template-columns: repeat(3, 1fr); gap: 1rem 1.25rem; }
+  @media (max-width: 820px){ .grid-form{ grid-template-columns: repeat(2,1fr); } }
+  @media (max-width: 560px){ .grid-form{ grid-template-columns: 1fr; } }
+
+  .field label{ display:block; font-size: 12px; color: var(--ink-soft); margin-bottom: 5px; font-weight: 500; }
+  .field .unit{ color: var(--ink-faint); font-weight: 400; }
+  .field input, .field select{
+    width: 100%; height: 36px; border-radius: 8px; border: 0.5px solid var(--border-strong);
+    background: var(--surface); padding: 0 10px; font-size: 14px; color: var(--ink);
+    font-family: var(--font-mono);
+  }
+  .field input:focus, .field select:focus{ outline: 2px solid var(--cane); outline-offset: 1px; }
+  .field.text input{ font-family: var(--font-body); }
+
+  .divider{ height: 0.5px; background: var(--border); margin: 1.5rem 0 1.25rem; border:0; }
+
+  .cortes-editor{ display:flex; flex-direction: column; gap: 0.5rem; }
+  .corte-layout{ display:grid; grid-template-columns: 1fr 1fr; gap: 1.75rem; align-items:start; }
+  @media (max-width: 760px){ .corte-layout{ grid-template-columns: 1fr; } }
+  .corte-row{ display:grid; grid-template-columns: 60px 1fr; gap: 10px; align-items: center; }
+  .corte-row .tag{
+    font-family: var(--font-mono); font-size: 12px; color: var(--cane-dark);
+    background: var(--cane-tint); border-radius: 6px; padding: 6px 0; text-align:center; font-weight: 500;
+  }
+  .cortes-toolbar{ display:flex; gap: 8px; margin-top: 10px; }
+
+  button{
+    font-family: var(--font-body); font-size: 13px; font-weight: 500; cursor: pointer;
+    border-radius: 8px; border: 0.5px solid var(--border-strong); background: var(--surface);
+    padding: 8px 14px; color: var(--ink); transition: background 0.12s, transform 0.05s;
+  }
+  button:hover{ background: var(--surface-sunken); }
+  button:active{ transform: scale(0.98); }
+  button.primary{ background: var(--cane); border-color: var(--cane); color: #fff; }
+  button.primary:hover{ background: var(--cane-dark); }
+  button.ghost{ border-color: transparent; background: transparent; padding: 8px 10px; }
+  button.danger-text{ color: var(--bad); border-color: transparent; background: transparent; padding: 6px 8px; font-size: 12px; }
+  button.small{ padding: 5px 10px; font-size: 12px; }
+  button:disabled{ opacity: 0.45; cursor: not-allowed; }
+
+  .save-row{ display:flex; gap: 10px; align-items:center; margin-top: 1.25rem; flex-wrap: wrap; }
+  .save-row input[type=text]{
+    flex: 1; min-width: 200px; height: 38px; border-radius: 8px; border: 0.5px solid var(--border-strong);
+    padding: 0 12px; font-size: 14px; font-family: var(--font-body);
+  }
+  .status-msg{ font-size: 12.5px; color: var(--good); min-height: 16px; margin-top: 6px; }
+  .status-msg.error{ color: var(--bad); }
+
+  table{ width: 100%; border-collapse: collapse; font-family: var(--font-mono); font-size: 12.5px; }
+  th, td{ padding: 8px 10px; text-align: right; border-bottom: 0.5px solid var(--border); white-space: nowrap; }
+  th:first-child, td:first-child{ text-align: left; font-family: var(--font-body); font-weight: 500; }
+  thead th{ color: var(--ink-faint); font-weight: 500; font-size: 11px; text-transform: uppercase; letter-spacing: 0.03em; border-bottom: 0.5px solid var(--border-strong); }
+  tbody tr:last-child td{ border-bottom: none; }
+  tr.ciclo-row td{ font-weight: 500; background: var(--surface-sunken); }
+  .neg{ color: var(--bad); }
+  .pos{ color: var(--good); }
+  .table-scroll{ overflow-x: auto; }
+
+  .preview-summary{ display:grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 12px; margin-bottom: 1.25rem; }
+  .metric{
+    background: var(--surface-sunken); border-radius: var(--radius); padding: 12px 14px; min-width: 0;
+  }
+  .metric .label{ font-size: 10.5px; color: var(--ink-faint); text-transform: uppercase; letter-spacing: 0.03em; margin-bottom: 4px; overflow-wrap: break-word; }
+  .metric .value{
+    font-family: var(--font-mono); font-size: 16px; font-weight: 500; line-height: 1.25;
+    overflow-wrap: break-word; word-break: break-word; white-space: normal;
+  }
+
+  .metrics-4col{ grid-template-columns: repeat(4, 1fr); }
+  .metrics-4col .metric .value{ font-size: 18.5px; }
+  @media (max-width: 980px){ .metrics-4col{ grid-template-columns: repeat(2, 1fr); } }
+  @media (max-width: 520px){ .metrics-4col{ grid-template-columns: 1fr; } }
+
+  .badge{
+    display:inline-flex; align-items:center; gap: 5px; font-size: 11px; font-weight: 500;
+    padding: 3px 9px; border-radius: 20px; font-family: var(--font-body);
+  }
+  .badge.good{ background: var(--good-tint); color: var(--good); }
+  .badge.warn{ background: var(--warn-tint); color: var(--warn); }
+  .badge.bad{ background: var(--bad-tint); color: var(--bad); }
+  .badge .dot{ width: 6px; height: 6px; border-radius: 50%; background: currentColor; }
+
+  .empty-state{
+    border: 1px dashed var(--border-strong); border-radius: var(--radius-lg);
+    padding: 2.5rem 1.5rem; text-align: center; color: var(--ink-faint); font-size: 13.5px;
+  }
+
+  .scenario-card{
+    background: var(--surface); border: 0.5px solid var(--border); border-radius: var(--radius-lg);
+    padding: 1rem 1.25rem; display:flex; align-items:center; gap: 1rem; margin-bottom: 10px; flex-wrap: wrap;
+    box-shadow: var(--shadow-card);
+  }
+  .scenario-card .chk{ width: 17px; height: 17px; accent-color: var(--cane); flex-shrink: 0; }
+  .scenario-card .name{ font-weight: 500; font-size: 14.5px; min-width: 130px; flex: 1; }
+  .scenario-card .stats{ display:flex; gap: 18px; font-family: var(--font-mono); font-size: 12.5px; color: var(--ink-soft); flex-wrap: wrap; }
+  .scenario-card .stats b{ color: var(--ink); font-weight: 500; }
+  .scenario-card .actions{ margin-left: auto; }
+
+  .chart-card{ background: var(--surface); border: 0.5px solid var(--border); border-radius: var(--radius-lg); padding: 1.5rem; box-shadow: var(--shadow-card); }
+  .legend-row{ display:flex; flex-wrap:wrap; gap: 14px; margin-bottom: 14px; font-size: 12.5px; color: var(--ink-soft); }
+  .legend-row .item{ display:flex; align-items:center; gap: 6px; }
+  .legend-row .sw{ width: 10px; height: 10px; border-radius: 2px; display:inline-block; }
+
+  .sr-only{
+    position:absolute; width:1px; height:1px; padding:0; margin:-1px; overflow:hidden;
+    clip:rect(0,0,0,0); white-space:nowrap; border:0;
+  }
+
+  .toast{
+    position: fixed; bottom: 24px; left: 50%; transform: translateX(-50%);
+    background: var(--ink); color: #fff; padding: 10px 18px; border-radius: 8px;
+    font-size: 13px; opacity: 0; pointer-events: none; transition: opacity 0.2s, transform 0.2s;
+    z-index: 50;
+  }
+  .toast.show{ opacity: 1; transform: translateX(-50%) translateY(-6px); }
+
+  @media print{
+    /* display:none remove o espaço da árvore de layout durante a impressão (visibility:hidden não
+       faz isso — o elemento continua ocupando altura), e era isso que gerava página em branco.
+       Aqui: esconde tudo, exceto a página de Relatório; dentro dela, esconde os controles de tela
+       (título e botão) e mostra só o conteúdo do laudo. */
+    body > *:not(.app-shell){ display: none !important; }
+    .app-shell > *:not(.content-area){ display: none !important; }
+    .content-area > *:not(#page-report){ display: none !important; }
+    #page-report > *:not(#report-content){ display: none !important; }
+    #report-content{
+      display: block !important; position: static; width: 100%;
+      font-family: var(--font-body); color: #17160F; background: #fff;
+    }
+  }
+
+  .rp-cover{ padding-bottom: 18px; border-bottom: 2px solid #17160F; margin-bottom: 20px; }
+  .rp-eyebrow{ font-family: var(--font-mono); font-size: 11px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--cane-dark); margin: 0 0 8px; }
+  .rp-title{ font-family: var(--font-display); font-size: 26px; font-weight: 500; margin: 0 0 6px; }
+  .rp-subtitle{ font-size: 13px; color: #45443A; margin: 0 0 14px; }
+  .rp-meta{ display:flex; flex-wrap: wrap; gap: 18px; font-size: 11.5px; color: #45443A; }
+  .rp-meta b{ color: #17160F; }
+  .rp-section{ margin: 20px 0; page-break-inside: avoid; }
+  .rp-section h2{ font-family: var(--font-display); font-size: 16px; font-weight: 500; border-bottom: 1px solid #D8D5C7; padding-bottom: 6px; margin: 0 0 10px; color: #17160F; }
+  .rp-section p{ font-size: 12px; line-height: 1.55; color: #2B2A22; margin: 0 0 10px; }
+  .rp-badge{ display:inline-block; font-size: 11px; font-weight: 600; padding: 3px 10px; border-radius: 20px; margin-left: 8px; }
+  .rp-badge.good{ background:#E3F0E4; color:#2E7D46; }
+  .rp-badge.warn{ background:#F7EDD9; color:#A87A16; }
+  .rp-badge.bad{ background:#F6E4E0; color:#A5402E; }
+  .rp-grid{ display:grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin-bottom: 14px; }
+  .rp-metric{ background:#F4F3EC; border-radius: 6px; padding: 8px 10px; }
+  .rp-metric .l{ font-size: 9.5px; text-transform: uppercase; letter-spacing:0.03em; color:#78765F; margin-bottom: 3px; }
+  .rp-metric .v{ font-family: var(--font-mono); font-size: 14px; font-weight: 600; color:#17160F; }
+  .rp-metric .v.neg{ color:#A5402E; }
+  .rp-metric .v.pos{ color:#2E7D46; }
+  .rp-table{ width:100%; border-collapse: collapse; font-size: 10.5px; margin-bottom: 10px; }
+  .rp-table th, .rp-table td{ padding: 5px 7px; text-align: right; border-bottom: 0.5px solid #D8D5C7; font-family: var(--font-mono); }
+  .rp-table th:first-child, .rp-table td:first-child{ text-align: left; font-family: var(--font-body); }
+  .rp-table thead th{ background: #EFEDE2; font-family: var(--font-body); font-weight: 600; color:#45443A; text-transform: uppercase; font-size: 9px; }
+  .rp-table tr.total td{ font-weight: 700; background: #F4F3EC; }
+  .rp-table td.neg{ color:#A5402E; } .rp-table td.pos{ color:#2E7D46; }
+  .rp-img{ width:100%; max-width: 620px; display:block; margin: 6px auto 12px; }
+  .rp-footer{ margin-top: 24px; padding-top: 10px; border-top: 1px solid #D8D5C7; font-size: 10px; color:#78765F; }
+
+  /* ================= APP SHELL / SIDEBAR NAV ================= */
+  .app-shell{ display:flex; align-items:stretch; min-height:100vh; }
+  .sidebar{
+    width: 240px; flex-shrink:0; background: var(--soil); border-right: 1px solid var(--soil-line);
+    display:flex; flex-direction:column; padding: 1.2rem 0.9rem; gap: 1.6rem;
+    transition: width 0.18s ease; position: sticky; top:0; height:100vh; overflow-y:auto; overflow-x:hidden;
+  }
+  .sidebar.collapsed{ width: 68px; }
+  .sidebar-top{ display:flex; align-items:center; justify-content:space-between; gap:8px; }
+  .sidebar-brand{ display:flex; align-items:center; gap:10px; overflow:hidden; }
+  .sidebar-brand-mark{
+    width:32px; height:32px; flex-shrink:0; display:flex; align-items:center; justify-content:center;
+    color: var(--cane-bright);
+  }
+  .sidebar-brand-text{ font-family:var(--font-display); font-weight:500; font-size:14.5px; color:#EFEDE0; white-space:nowrap; letter-spacing:-0.01em; }
+  .sidebar.collapsed .sidebar-brand-text{ display:none; }
+  .sidebar.collapsed .sidebar-top{ justify-content:center; }
+  .sidebar.collapsed .sidebar-brand{ display:none; }
+  .sidebar-toggle{
+    width:30px; height:30px; border-radius:7px; border:1px solid var(--soil-line); background:transparent;
+    display:flex; align-items:center; justify-content:center; cursor:pointer; color: var(--soil-text-dim); flex-shrink:0; padding:0;
+  }
+  .sidebar-toggle:hover{ background: var(--soil-line); color: var(--cane-bright); }
+  .sidebar-nav{ list-style:none; margin:0; padding:0; display:flex; flex-direction:column; gap:2px; }
+  .nav-item{
+    width:100%; display:flex; align-items:center; gap:12px; padding:9px 11px; border-radius:7px;
+    border:none; border-left: 2.5px solid transparent;
+    background:transparent; color: var(--soil-text-dim); font-family: var(--font-body); font-size:13.5px; font-weight:500;
+    cursor:pointer; text-align:left; white-space:nowrap; overflow:hidden;
+  }
+  .nav-item:hover{ background: var(--soil-line); color: var(--soil-text); }
+  .nav-item.active{ background: rgba(143,201,138,0.1); border-left-color: var(--cane-bright); color: #EFEDE0; }
+  .nav-item svg{ flex-shrink:0; }
+  .nav-label{ overflow:hidden; text-overflow:ellipsis; }
+  .sidebar.collapsed .nav-item{ justify-content:center; padding:9px; border-left:none; }
+  .sidebar.collapsed .nav-item.active{ background: var(--soil-line); }
+  .sidebar.collapsed .nav-label{ display:none; }
+
+  .sidebar-footer{
+    margin-top: auto; padding-top: 12px; border-top: 1px solid var(--soil-line);
+    display:flex; align-items:center; gap: 7px; color: var(--soil-text-dim); font-size: 11px;
+  }
+  .sidebar-footer-text{ white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .sidebar.collapsed .sidebar-footer{ justify-content:center; }
+  .sidebar.collapsed .sidebar-footer-text{ display:none; }
+
+  .content-area{ flex:1; min-width:0; padding: 2.2rem 2.4rem 4rem; }
+  .page{ display:none; }
+  .page.active{ display:block; }
+  .page-header{ margin-bottom: 1.7rem; }
+  .page-header .eyebrow{
+    font-family: var(--font-mono); font-size: 11px; letter-spacing: 0.08em; text-transform: uppercase;
+    color: var(--clay); font-weight: 500; margin: 0 0 7px;
+  }
+  .page-header h1{
+    font-family: var(--font-display); font-weight: 500; font-size: 30px; margin: 0 0 9px; color: var(--ink); letter-spacing: -0.015em;
+  }
+  .page-header p{ margin:0; color: var(--ink-soft); max-width: 640px; font-size: 13.5px; }
+
+  @media (max-width: 900px){
+    .sidebar{ width: 68px; }
+    .sidebar .sidebar-brand-text, .sidebar .nav-label{ display:none; }
+    .sidebar .sidebar-brand{ display:none; }
+    .sidebar-top{ justify-content:center; }
+    .sidebar .nav-item{ justify-content:center; padding:9px; }
+    .sidebar.expanded-mobile{ width:240px; position:fixed; z-index:40; box-shadow: 4px 0 22px rgba(0,0,0,0.28); }
+    .sidebar.expanded-mobile .sidebar-brand-text, .sidebar.expanded-mobile .nav-label{ display:inline; }
+    .sidebar.expanded-mobile .sidebar-brand{ display:flex; }
+    .sidebar.expanded-mobile .sidebar-top{ justify-content:space-between; }
+    .sidebar.expanded-mobile .nav-item{ justify-content:flex-start; padding:9px 11px; }
+    .content-area{ padding: 1.5rem 1.25rem 3rem; }
+  }
+
+  /* ================= DASHBOARD ================= */
+  .dash-header{ padding: 1.2rem 1.4rem; margin-bottom: 1.25rem; box-shadow: var(--shadow-card); position:relative; overflow:hidden; }
+  .dash-header::before{
+    content:''; position:absolute; left:0; top:0; bottom:0; width:4px; background: linear-gradient(180deg, var(--cane), var(--clay));
+  }
+  .dash-header::after{
+    content:''; position:absolute; right:-14px; top:50%; transform:translateY(-50%);
+    width:120px; height:120px; opacity:0.05; pointer-events:none;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath d='M16 3 L27 9.5 V22.5 L16 29 L5 22.5 V9.5 Z' stroke='%23191E1D' stroke-width='1.3' stroke-linejoin='round' fill='none'/%3E%3Crect x='10.5' y='17' width='2.8' height='7' rx='0.6' fill='%23191E1D'/%3E%3Crect x='14.6' y='13' width='2.8' height='11' rx='0.6' fill='%23191E1D'/%3E%3Crect x='18.7' y='9' width='2.8' height='15' rx='0.6' fill='%23191E1D'/%3E%3C/svg%3E");
+    background-size: contain; background-repeat: no-repeat;
+  }
+  .dash-kpi-grid{ display:grid; grid-template-columns: repeat(5, 1fr); gap: 12px; margin-bottom: 1.25rem; }
+  @media (max-width: 1100px){ .dash-kpi-grid{ grid-template-columns: repeat(3,1fr); } }
+  @media (max-width: 650px){ .dash-kpi-grid{ grid-template-columns: repeat(2,1fr); } }
+  .dash-kpi-card{
+    background: var(--surface); border: 0.5px solid var(--border); border-top: 3px solid var(--cane);
+    border-radius: var(--radius-lg); padding: 14px 16px; box-shadow: var(--shadow-card);
+  }
+  .dash-kpi-card .l{ font-size: 11px; color: var(--ink-faint); text-transform: uppercase; letter-spacing: 0.03em; margin-bottom: 6px; }
+  .dash-kpi-card .v{ font-family: var(--font-mono); font-size: 22px; font-weight: 600; color: var(--ink); }
+  .dash-kpi-card .v.pos{ color: var(--good); } .dash-kpi-card .v.neg{ color: var(--bad); }
+  .dash-kpi-card .sub{ font-size: 11px; color: var(--ink-faint); margin-top: 4px; }
+  .dash-grid-2col{ display:grid; grid-template-columns: 1.3fr 1fr; gap: 16px; margin-bottom: 1.25rem; align-items:stretch; }
+  @media (max-width: 980px){ .dash-grid-2col{ grid-template-columns: 1fr; } }
+  .dash-card-title{ font-family: var(--font-display); font-size: 16px; font-weight:500; margin: 0 0 12px; color: var(--ink); }
+  .dash-shortcuts{ display:flex; gap:10px; margin-top: 1.25rem; flex-wrap:wrap; }
+  .dash-rank-row{ display:flex; align-items:center; gap: 14px; padding: 9px 4px; border-bottom: 0.5px solid var(--border); font-size: 13px; }
+  .dash-rank-row:last-child{ border-bottom:none; }
+  .dash-rank-row .pos-num{ width:20px; text-align:center; font-family: var(--font-mono); color: var(--ink-faint); font-size:12px; flex-shrink:0; }
+  .dash-rank-row .name{ flex:1; font-weight:500; }
+  .dash-rank-row .val{ font-family: var(--font-mono); font-size:12.5px; color: var(--ink-soft); width:110px; text-align:right; }
+</style>
+</head>
+<body>
+<h1 class="sr-only">Sistema de avaliação de investimento para fornecedores de cana-de-açúcar, com base em ambiente de produção</h1>
+
+<div class="app-shell">
+  <nav class="sidebar" id="sidebar">
+    <div class="sidebar-top">
+      <div class="sidebar-brand">
+        <span class="sidebar-brand-mark"><svg viewBox="0 0 32 32" width="22" height="22" fill="none"><path d="M16 3 L27 9.5 V22.5 L16 29 L5 22.5 V9.5 Z" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/><rect x="10.5" y="17" width="2.8" height="7" rx="0.6" fill="currentColor"/><rect x="14.6" y="13" width="2.8" height="11" rx="0.6" fill="currentColor"/><rect x="18.7" y="9" width="2.8" height="15" rx="0.6" fill="currentColor"/></svg></span>
+        <span class="sidebar-brand-text">Avaliação de Investimento</span>
+      </div>
+      <button class="sidebar-toggle" id="btn-toggle-sidebar" type="button" aria-label="Recolher ou expandir menu"><svg viewBox="0 0 20 20" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><line x1="3" y1="6" x2="17" y2="6"/><line x1="3" y1="10" x2="17" y2="10"/><line x1="3" y1="14" x2="17" y2="14"/></svg></button>
+    </div>
+    <ul class="sidebar-nav">
+      <li><button class="nav-item active" data-page="builder" type="button"><svg viewBox="0 0 20 20" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><line x1="3" y1="5" x2="17" y2="5"/><circle cx="8" cy="5" r="1.7" fill="currentColor" stroke="none"/><line x1="3" y1="10" x2="17" y2="10"/><circle cx="13" cy="10" r="1.7" fill="currentColor" stroke="none"/><line x1="3" y1="15" x2="17" y2="15"/><circle cx="6" cy="15" r="1.7" fill="currentColor" stroke="none"/></svg><span class="nav-label">Construir cenário</span></button></li>
+      <li><button class="nav-item" data-page="cashflow" type="button"><svg viewBox="0 0 20 20" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><line x1="4" y1="16" x2="4" y2="10"/><line x1="10" y1="16" x2="10" y2="4"/><line x1="16" y1="16" x2="16" y2="7"/></svg><span class="nav-label">Fluxo de Caixa</span></button></li>
+      <li><button class="nav-item" data-page="finance" type="button"><svg viewBox="0 0 20 20" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><line x1="10" y1="4" x2="10" y2="16"/><line x1="4" y1="7" x2="16" y2="7"/><circle cx="4" cy="11" r="2.3"/><circle cx="16" cy="11" r="2.3"/><line x1="6" y1="16" x2="14" y2="16"/></svg><span class="nav-label">Cana x Aplicação Financeira</span></button></li>
+      <li><button class="nav-item" data-page="scenarios" type="button"><svg viewBox="0 0 20 20" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round"><path d="M10 3 L17 7 L10 11 L3 7 Z"/><path d="M3 11 L10 15 L17 11"/><path d="M3 14.5 L10 18.5 L17 14.5"/></svg><span class="nav-label">Cenários</span></button></li>
+      <li><button class="nav-item" data-page="dashboard" type="button"><svg viewBox="0 0 20 20" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="3" y="3" width="6" height="6" rx="1.2"/><rect x="11" y="3" width="6" height="6" rx="1.2"/><rect x="3" y="11" width="6" height="6" rx="1.2"/><rect x="11" y="11" width="6" height="6" rx="1.2"/></svg><span class="nav-label">Dashboard</span></button></li>
+      <li><button class="nav-item" data-page="report" type="button"><svg viewBox="0 0 20 20" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M5 2.5 H12 L15.5 6 V17.5 H5 Z"/><path d="M12 2.5 V6 H15.5"/><line x1="7.2" y1="10" x2="12.8" y2="10"/><line x1="7.2" y1="13" x2="12.8" y2="13"/></svg><span class="nav-label">Relatório</span></button></li>
+    </ul>
+    <div class="sidebar-footer">
+      <svg viewBox="0 0 20 20" width="13" height="13" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M1.5 10 C4 5, 16 5, 18.5 10 C16 15, 4 15, 1.5 10 Z"/><circle cx="10" cy="10" r="2.4"/></svg>
+      <span id="visit-counter" class="sidebar-footer-text">—</span>
+    </div>
+  </nav>
+
+  <main class="content-area" id="content-area">
+
+    <div class="page active" id="page-builder">
+<!-- ===================== FORM: NOVO CENÁRIO ===================== -->
+  <section class="block">
+    <div class="block-head">
+      <h2>Construir cenário</h2>
+      <span class="hint">Os valores atualizam a prévia automaticamente</span>
+    </div>
+
+    <div class="card">
+      <div class="save-row" style="margin-top: 0; margin-bottom: 1.25rem;">
+        <button class="primary" id="btn-save">Salvar cenário</button>
+        <span class="status-msg" id="save-status"></span>
+      </div>
+
+      <div class="field text" style="margin-bottom: 1.25rem;">
+        <label>Nome do cenário</label>
+        <input type="text" id="in-nome" placeholder="Nome do cenário — ex: Ambiente A, pessimista" style="height:38px; font-family: var(--font-body);" />
+      </div>
+
+      <div class="grid-form" style="grid-template-columns: repeat(2, 1fr); margin-bottom: 1.25rem;">
+        <div class="field">
+          <label>Ambiente de produção <span class="unit">Demattê &amp; Demattê, 2009 — Tabela 5</span></label>
+          <select id="in-ambiente">
+            <option value="A">A</option>
+            <option value="B">B</option>
+            <option value="C">C</option>
+            <option value="D">D</option>
+            <option value="E">E</option>
+            <option value="F">F</option>
+            <option value="G">G</option>
+          </select>
+        </div>
+        <div class="field">
+          <label>Mês de plantio <span class="unit">ajusta a curva pela sazonalidade</span></label>
+          <select id="in-mes-plantio">
+            <option value="Dez">Dezembro</option>
+            <option value="Jan">Janeiro</option>
+            <option value="Fev">Fevereiro</option>
+            <option value="Mar" selected>Março</option>
+            <option value="Abr">Abril</option>
+            <option value="Mai">Maio</option>
+            <option value="Jun">Junho</option>
+            <option value="Jul">Julho</option>
+            <option value="Ago">Agosto</option>
+            <option value="Set">Setembro</option>
+            <option value="Out">Outubro</option>
+            <option value="Nov">Novembro</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="grid-form">
+        <div class="field">
+          <label>Kg de ATR <span class="unit">/ ton cana</span></label>
+          <input type="number" id="in-kgatr" value="109.19" step="0.01" />
+        </div>
+        <div class="field">
+          <label>Valor do ATR <span class="unit">R$/Kg</span></label>
+          <input type="number" id="in-precoatr" value="0.9705" step="0.0001" />
+        </div>
+        <div class="field">
+          <label>Plantio / implantação <span class="unit">R$/ha</span></label>
+          <input type="number" id="in-plantio" value="12500" step="1" />
+        </div>
+        <div class="field">
+          <label>Tratos culturais (médio) <span class="unit">R$/ha/ano</span></label>
+          <input type="number" id="in-tratos" value="3000" step="1" />
+        </div>
+        <div class="field">
+          <label>Arrendamento <span class="unit">Ton/Alq/Ano</span></label>
+          <input type="number" id="in-arrend-tonalq" value="42" step="0.01" />
+        </div>
+        <div class="field">
+          <label>Kg de ATR de referência <span class="unit">valoriza o arrendamento (independe do ATR do solo)</span></label>
+          <input type="number" id="in-kgatr-ref" value="109.19" step="0.01" />
+        </div>
+        <div class="field">
+          <label>Funrural <span class="unit">% sobre a receita bruta — PF 1,63% · PJ 2,23% · seg. especial 1,50%</span></label>
+          <input type="number" id="in-funrural" value="1.63" step="0.01" />
+        </div>
+      </div>
+
+      <div class="card" style="background: var(--surface-sunken); border: none; padding: 0.9rem 1.1rem; margin-top: 1rem;">
+        <div style="display:flex; gap: 24px; flex-wrap: wrap; font-size: 12.5px; color: var(--ink-soft);">
+          <span>Conversão fixa: 1 alqueire (paulista) = <b style="color: var(--ink); font-family: var(--font-mono);">2,42 ha</b></span>
+          <span>Arrendamento convertido — Ton/ha/ano: <b id="calc-ton-ha" style="color: var(--ink); font-family: var(--font-mono);">—</b></span>
+          <span>Arrendamento em R$/ha/ano <span style="color:var(--ink-faint);">(Ton/ha/ano × ATR de referência × R$/Kg)</span>: <b id="calc-arrend-rsha" style="color: var(--ink); font-family: var(--font-mono);">—</b></span>
+        </div>
+        <div style="display:flex; gap: 24px; flex-wrap: wrap; font-size: 12.5px; color: var(--ink-soft); margin-top: 8px;">
+          <span>Taxa de reforma implícita <span style="color:var(--ink-faint);">(1 ÷ nº de cortes)</span>: <b id="calc-taxa-reforma" style="color: var(--ink); font-family: var(--font-mono);">—</b></span>
+          <span>Amort. Ano 0 — arrendamento da implantação <span style="color:var(--ink-faint);">(R$/ha/ano)</span>: <b id="calc-amort-ano0" style="color: var(--ink); font-family: var(--font-mono);">—</b></span>
+        </div>
+        <div style="display:flex; gap: 24px; flex-wrap: wrap; font-size: 12.5px; color: var(--ink-soft); margin-top: 8px;">
+          <span>Receita bruta (R$/ton): <b id="calc-receita-bruta" style="color: var(--ink); font-family: var(--font-mono);">—</b></span>
+          <span>Funrural: <b id="calc-funrural-valor" style="color: var(--bad); font-family: var(--font-mono);">—</b></span>
+          <span>Receita líquida (R$/ton): <b id="calc-receita-liquida" style="color: var(--ink); font-family: var(--font-mono);">—</b></span>
+        </div>
+      </div>
+
+      <hr class="divider" />
+
+      <div class="block-head" style="margin-bottom: 0.75rem;">
+        <h2 style="font-size:15px;">Produtividade por corte <span class="unit" style="font-weight:400;">(tch — ton de cana por hectare)</span></h2>
+      </div>
+      <div class="corte-layout">
+        <div>
+          <div class="cortes-editor" id="cortes-editor"></div>
+          <div class="cortes-toolbar">
+            <button class="small" id="btn-add-corte" type="button">+ adicionar corte</button>
+            <button class="small" id="btn-remove-corte" type="button">− remover último</button>
+          </div>
+        </div>
+        <div style="position: relative; width: 100%; height: 320px;">
+          <canvas id="prodChart" role="img" aria-label="Gráfico de barras mostrando a produtividade em toneladas de cana por hectare em cada corte do ciclo."></canvas>
+        </div>
+      </div>
+
+      <p style="font-size:12px; color: var(--ink-faint); margin: 1rem 0 0;">
+        A produtividade é sugerida a partir do Ambiente de produção e do Mês de plantio (Demattê &amp; Demattê, 2009,
+        Tabelas 5, 6 e 11) e pode ser editada livremente célula a célula. O saldo do fornecedor considera
+        Arrendamento + Plantio (amortizado) + Tratos Culturais. O CT (corte, carregamento e transporte) foi retirado do modelo por enquanto.
+      </p>
+    </div>
+  </section>
+
+
+  
+<!-- ===================== PRÉVIA ===================== -->
+  <section class="block">
+    <div class="block-head">
+      <h2>Prévia do ciclo</h2>
+      <span class="hint" id="preview-badge-wrap"></span>
+    </div>
+
+    <div class="preview-summary" id="preview-metrics"></div>
+
+    <div class="card">
+      <div class="table-scroll">
+        <table id="preview-table"></table>
+      </div>
+    </div>
+  </section>
+
+  
+<!-- ===================== ATINGIR META ===================== -->
+  <section class="block">
+    <div class="block-head">
+      <h2>Atingir meta</h2>
+      <span class="hint">O simulador mostra o valor necessário para cada variável, todas de uma vez</span>
+    </div>
+
+    <div class="card">
+      <div class="grid-form" style="grid-template-columns: 1fr 3fr;">
+        <div class="field">
+          <label>Meta de rentabilidade <span class="unit">% da receita</span></label>
+          <input type="number" id="goal-target" value="15" step="0.1" />
+        </div>
+      </div>
+
+      <div id="goal-result" style="margin-top: 1.1rem;"></div>
+    </div>
+  </section>
+
+  
+    </div>
+
+    <div class="page" id="page-cashflow">
+<!-- ===================== FLUXO DE CAIXA ===================== -->
+  <section class="block">
+    <div class="block-head">
+      <h2>Fluxo de caixa por safra</h2>
+      <span class="hint" id="cashflow-payback-wrap"></span>
+    </div>
+
+    <p style="font-size:12.5px; color: var(--ink-soft); margin: 0 0 1.1rem;">
+      Diferente da prévia por tonelada (que dilui os custos ao longo do ciclo), aqui cada valor é o desembolso real do ano:
+      o Arrendamento é cobrado todo ano, inclusive no Ano 0 (implantação, sem produção); o Plantio sai inteiro no Ano 0; e os
+      Tratos Culturais de cada ano preparam a safra <i>seguinte</i>, por isso não aparecem no último corte. A Receita já é
+      líquida de Funrural.
+    </p>
+
+    <div class="chart-card" style="margin-bottom: 1.25rem;">
+      <div class="legend-row">
+        <span class="item"><span class="sw" style="background:#7FC4B8"></span>Saldo da safra</span>
+        <span class="item"><span class="sw" style="background:#1D5C57"></span>Saldo acumulado</span>
+      </div>
+      <div style="position: relative; width: 100%; height: 300px;">
+        <canvas id="cashflowChart" role="img" aria-label="Gráfico combinando barras do saldo de caixa de cada safra com uma linha do saldo acumulado ao longo do ciclo, mostrando o ponto de payback do investimento."></canvas>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="table-scroll">
+        <table id="cashflow-table"></table>
+      </div>
+    </div>
+  </section>
+
+  
+    </div>
+
+    <div class="page" id="page-finance">
+<!-- ===================== CANA VS. APLICAÇÃO FINANCEIRA ===================== -->
+  <section class="block">
+    <div class="block-head">
+      <h2>Cana vs. aplicação financeira</h2>
+      <span class="hint" id="finance-winner-wrap"></span>
+    </div>
+
+    <p style="font-size:12.5px; color: var(--ink-soft); margin: 0 0 1.1rem;">
+      E se, em vez de gastar a despesa de cada ano no canavial, esse mesmo valor fosse investido numa aplicação
+      financeira? A despesa de cada ano (mesmo valor, mesmo período do fluxo de caixa acima) entra como um aporte
+      que rende juros — sem receita de cana nesse braço, já que aqui você não estaria plantando. No final, compara-se
+      esse acumulado contra o que a cana realmente rendeu, incluindo a receita.
+    </p>
+
+    <div class="card">
+      <div class="grid-form" style="grid-template-columns: 1fr 1fr; gap: 1.5rem;">
+        <div class="field">
+          <label style="white-space:nowrap;">Taxa de juros <span class="unit">% ao mês</span></label>
+          <input type="number" id="in-taxa-mensal" value="1.0" step="0.01" />
+        </div>
+        <div class="field">
+          <label style="white-space:nowrap;">IR sobre o rendimento <span class="unit">tabela regressiva: 22,5% a 15%</span></label>
+          <input type="number" id="in-ir-aplicacao" value="22.5" step="0.1" />
+        </div>
+      </div>
+
+      <div class="preview-summary metrics-4col" id="finance-metrics" style="margin-top: 1.1rem;"></div>
+      <p style="font-size:12px; color: var(--ink-faint); margin: 0.6rem 0 0;">
+        Tabela regressiva de referência (renda fixa, pessoa física): 22,5% até 180 dias · 20% de 181 a 360 dias ·
+        17,5% de 361 a 720 dias · 15% acima de 720 dias. O IR incide só sobre o ganho, nunca sobre o valor aportado.
+      </p>
+      <div id="finance-breakeven-note" style="margin-top: 0.9rem;"></div>
+
+      <div class="chart-card" style="margin-top: 1.1rem; padding: 1.25rem;">
+        <div class="legend-row">
+          <span class="item"><span class="sw" style="background:#1D5C57"></span>Saldo acumulado — Cana</span>
+          <span class="item"><span class="sw" style="background:#3A6EA5"></span>Saldo acumulado — Aplicação financeira (bruto; IR só no resgate final)</span>
+        </div>
+        <div style="position: relative; width: 100%; height: 300px;">
+          <canvas id="financeChart" role="img" aria-label="Gráfico de linha comparando o saldo acumulado da cana com o saldo acumulado de uma aplicação financeira que recebe os mesmos valores nos mesmos períodos, a uma taxa de juros mensal escolhida."></canvas>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  
+    </div>
+
+    <div class="page" id="page-scenarios">
+<!-- ===================== CENÁRIOS SALVOS ===================== -->
+  <section class="block">
+    <div class="block-head">
+      <h2>Cenários salvos</h2>
+      <span class="hint">Marque dois ou mais para comparar</span>
+    </div>
+    <div id="storage-warning"></div>
+    <div style="display:flex; gap:8px; margin-bottom: 1rem; flex-wrap: wrap;">
+      <input type="text" id="scenario-search" placeholder="Buscar cenário pelo nome…" style="flex:1; min-width:200px; height:34px; border-radius:8px; border:0.5px solid var(--border-strong); padding:0 12px; font-size:13px; font-family: var(--font-body);" />
+      <button class="small" id="btn-export" type="button">Exportar cenários (.json)</button>
+      <label class="small" for="input-import" style="display:inline-flex; align-items:center; cursor:pointer; border-radius:8px; border:0.5px solid var(--border-strong); padding:5px 10px; font-size:12px; font-weight:500;">
+        Importar cenários (.json)
+      </label>
+      <input type="file" id="input-import" accept="application/json" style="display:none;" />
+    </div>
+    <div id="scenario-list"></div>
+  </section>
+
+<!-- ===================== COMPARAÇÃO ===================== -->
+  <section class="block" id="compare-section">
+    <div class="block-head"><h2>Comparação de cenários</h2></div>
+
+    <div id="compare-empty"></div>
+
+    <div id="compare-content" style="display:none;">
+      <div class="chart-card" style="margin-bottom: 1.25rem;">
+        <div class="legend-row" id="compare-legend"></div>
+        <div style="position: relative; width: 100%; height: 320px;">
+          <canvas id="compareChart" role="img" aria-label="Gráfico de linha comparando o percentual de margem sobre a receita por corte entre os cenários selecionados."></canvas>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="table-scroll">
+          <table id="compare-table"></table>
+        </div>
+      </div>
+    </div>
+  </section>
+
+    </div>
+
+    <div class="page" id="page-dashboard">
+      <header class="page-header">
+        <p class="eyebrow">Avaliação de investimento</p>
+        <h1>Dashboard</h1>
+        <p>Escolha o cenário que quer analisar — o rascunho em construção ou qualquer um já salvo.</p>
+      </header>
+
+      <div class="card" style="margin-bottom: 1.25rem;">
+        <div class="field" style="max-width: 420px;">
+          <label>Cenário em análise</label>
+          <select id="dash-scenario-select"></select>
+        </div>
+      </div>
+
+      <div class="card dash-header" id="dash-header"></div>
+
+      <div class="dash-kpi-grid" id="dash-kpis"></div>
+
+      <div class="dash-grid-2col">
+        <div class="chart-card">
+          <h3 class="dash-card-title">Saldo acumulado — cana x aplicação financeira</h3>
+          <div class="legend-row">
+            <span class="item"><span class="sw" style="background:#1D5C57"></span>Cana</span>
+            <span class="item"><span class="sw" style="background:#3A6EA5"></span>Aplicação financeira</span>
+          </div>
+          <div style="position:relative; width:100%; height:250px;">
+            <canvas id="dashTrajChart" role="img" aria-label="Gráfico de linha comparando o saldo acumulado da cana com o de uma aplicação financeira equivalente."></canvas>
+          </div>
+        </div>
+        <div class="chart-card">
+          <h3 class="dash-card-title">Composição do custo do ciclo</h3>
+          <div style="position:relative; width:100%; height:210px;">
+            <canvas id="dashCostChart" role="img" aria-label="Gráfico de rosca mostrando a composição percentual do custo do ciclo entre arrendamento, arrendamento de implantação, plantio e tratos culturais."></canvas>
+          </div>
+          <div class="legend-row" id="dash-cost-legend" style="margin-top:10px; justify-content:center;"></div>
+        </div>
+      </div>
+
+      <div class="card">
+        <h3 class="dash-card-title">Ranking de cenários salvos</h3>
+        <div id="dash-ranking"></div>
+      </div>
+
+      <div class="dash-shortcuts">
+        <button class="primary" type="button" data-goto="builder">Construir cenário →</button>
+        <button class="small" type="button" data-goto="report">Ver relatório →</button>
+      </div>
+    </div>
+
+
+    <div class="page" id="page-report">
+      <div class="rp-page-controls">
+        <header class="page-header">
+          <p class="eyebrow">Avaliação de investimento</p>
+          <h1>Relatório</h1>
+          <p>Pré-visualização do laudo técnico — o mesmo conteúdo que será impresso ou salvo em PDF.</p>
+        </header>
+        <div style="margin-bottom: 1.5rem;">
+          <button class="primary" id="btn-gerar-pdf" type="button">Gerar relatório PDF</button>
+          <span style="font-size:12px; color: var(--ink-faint); margin-left: 10px;">Abre a caixa de impressão — escolha "Salvar como PDF" como destino</span>
+        </div>
+      </div>
+      <div class="card" id="report-content"></div>
+    </div>
+
+  </main>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+(function(){
+
+  "use strict";
+
+  // ---------- helpers ----------
+  var fmtBRL = new Intl.NumberFormat('pt-BR', { style:'currency', currency:'BRL' });
+  // Um canvas dentro de uma página escondida (display:none) tem largura/altura zero — recriar um
+  // gráfico Chart.js nessas condições "quebra" o gráfico (fica com dimensão zero pra sempre, até a
+  // página ficar visível de novo). Por isso, antes de destruir/recriar, checamos se o canvas está
+  // realmente visível; se não estiver, mantemos o gráfico anterior intacto (ou null, se nunca criado).
+  function isCanvasVisible(canvas){
+    return !!canvas && canvas.offsetParent !== null;
+  }
+  var fmtPct = function(v){ return (v*100).toFixed(0) + '%'; };
+  var fmtNum = function(v, d){ d = d===undefined?2:d; return isFinite(v) ? v.toLocaleString('pt-BR', {minimumFractionDigits:d, maximumFractionDigits:d}) : '—'; };
+  var uid = function(){ return 'c' + Date.now().toString(36) + Math.random().toString(36).slice(2,7); };
+
+  function showToast(msg){
+    var t = document.getElementById('toast');
+    t.textContent = msg;
+    t.classList.add('show');
+    setTimeout(function(){ t.classList.remove('show'); }, 2200);
+  }
+
+  var seriesColors = ['#1D5C57', '#C9A15D', '#3A6EA5', '#A5402E', '#7A5AA6', '#A87A16'];
+  var HA_POR_ALQUEIRE = 2.42; // alqueire paulista — fator fixo de conversão
+
+  // Tabela 5 (DEMATTÊ & DEMATTÊ, 2009) — produtividade média por corte (tch), por ambiente de produção.
+  var TABELA5_AMBIENTE = {
+    A: [135, 108, 92, 81, 75],
+    B: [125, 100, 88, 80, 72],
+    C: [115, 90, 82, 75, 68],
+    D: [105, 88, 78, 72, 65],
+    E: [102, 85, 76, 68, 52],
+    F: [95, 82, 73, 66, 50],
+    G: [85, 76, 70, 62, 48]
+  };
+
+  // Sazonalidade por mês de plantio: Dez–Abr derivado da Tabela 6 (média Região Central + Região Oeste 1,
+  // "cana de ano e meio"); Mai–Nov derivado da Tabela 7 / Tabela 11 ("cana de ano"). Normalizado ao pico (Março = 100%),
+  // já que o Demattê não cobre a curva completa de Dez a Nov numa única série — a proporcionalidade entre as duas
+  // janelas foi estimada para dar continuidade suave à curva.
+  var MES_MULTIPLICADOR = {
+    Dez: 0.779, Jan: 0.838, Fev: 0.892, Mar: 1.000, Abr: 0.992,
+    Mai: 0.892, Jun: 0.867, Jul: 0.833, Ago: 0.867, Set: 0.683, Out: 0.592, Nov: 0.525
+  };
+
+  function suggestProductivity(ambiente, mes){
+    var base = TABELA5_AMBIENTE[ambiente] || TABELA5_AMBIENTE.C;
+    var mult = MES_MULTIPLICADOR[mes] !== undefined ? MES_MULTIPLICADOR[mes] : 1;
+    return base.map(function(v){ return Math.round(v * mult * 10) / 10; });
+  }
+
+  function applySuggestion(){
+    var ambiente = document.getElementById('in-ambiente').value;
+    var mes = document.getElementById('in-mes-plantio').value;
+    cortesState = suggestProductivity(ambiente, mes);
+    renderCortesEditor();
+    renderPreview();
+    renderGoalResult();
+    renderCashFlow();
+    renderFinanceComparison();
+  }
+  document.getElementById('in-ambiente').addEventListener('change', applySuggestion);
+  document.getElementById('in-mes-plantio').addEventListener('change', applySuggestion);
+
+  var goalSeekVars = {
+    precoATR: { label: 'Valor do ATR (R$/Kg)', lo: 0.01, hi: 5, decimals: 4, prefix: 'R$ ', suffix: '', fieldId: 'in-precoatr' },
+    kgATR: { label: 'Kg de ATR / ton cana', lo: 1, hi: 300, decimals: 2, prefix: '', suffix: ' kg', fieldId: 'in-kgatr' },
+    arrendTonAlq: { label: 'Arrendamento (Ton/Alq/Ano)', lo: 0, hi: 300, decimals: 2, prefix: '', suffix: ' ton/alq', fieldId: 'in-arrend-tonalq' },
+    plantioHa: { label: 'Plantio / implantação (R$/ha)', lo: 0, hi: 150000, decimals: 0, prefix: 'R$ ', suffix: '', fieldId: 'in-plantio' },
+    tratosHa: { label: 'Tratos culturais (R$/ha/ano)', lo: 0, hi: 80000, decimals: 0, prefix: 'R$ ', suffix: '', fieldId: 'in-tratos' },
+    produtividade_scale: { label: 'Produtividade (escala uniforme sobre a curva atual)', lo: 0.1, hi: 4, decimals: 3, prefix: '', suffix: '× atual', isScale: true }
+  };
+
+  // ---------- cortes editor ----------
+  var cortesState = [135, 108, 92, 81, 75]; // valor inicial — sobrescrito por applySuggestion() na inicialização
+
+  // Plugin leve de rótulo de valor (sem depender de lib externa) — desenha o valor
+  // formatado acima de cada barra/ponto do dataset.
+  function makeValueLabelPlugin(formatter, offsetFn){
+    return {
+      id: 'valueLabels',
+      afterDatasetsDraw: function(chart){
+        var ctx = chart.ctx;
+        chart.data.datasets.forEach(function(dataset, di){
+          var meta = chart.getDatasetMeta(di);
+          if (meta.hidden) return;
+          meta.data.forEach(function(el, i){
+            var value = dataset.data[i];
+            if (value === null || value === undefined || !isFinite(value)) return;
+            var pos = el.tooltipPosition ? el.tooltipPosition() : { x: el.x, y: el.y };
+            var offset = offsetFn ? offsetFn(di, i) : 6;
+            ctx.save();
+            ctx.fillStyle = dataset.borderColor || dataset.backgroundColor || '#211F1A';
+            ctx.font = '500 11px Inter, sans-serif';
+            ctx.textAlign = 'center';
+            ctx.textBaseline = 'bottom';
+            ctx.fillText(formatter(value, di, i), pos.x, pos.y - offset);
+            ctx.restore();
+          });
+        });
+      }
+    };
+  }
+
+  var prodChartInstance = null;
+  function renderProductivityChart(){
+    var canvas = document.getElementById('prodChart');
+    if (!canvas) return;
+    var labels = cortesState.map(function(_, i){ return (i+1) + 'ºC'; });
+    var data = cortesState.map(function(v){ return Math.round(v * 10) / 10; });
+    if (prodChartInstance){
+      prodChartInstance.data.labels = labels;
+      prodChartInstance.data.datasets[0].data = data;
+      prodChartInstance.update();
+      return;
+    }
+    if (!isCanvasVisible(canvas)) return;
+    prodChartInstance = new Chart(canvas, {
+      type: 'bar',
+      data: {
+        labels: labels,
+        datasets: [{ label: 'tch', data: data, backgroundColor: '#7FC4B8', borderRadius: 4, maxBarThickness: 46 }]
+      },
+      options: {
+        responsive: true, maintainAspectRatio: false,
+        layout: { padding: { top: 22 } },
+        plugins: { legend: { display: false } },
+        scales: {
+          y: { title: { display:true, text:'tch — ton de cana/ha' }, beginAtZero: true, grid: { color:'#E1E0D5' } },
+          x: { grid: { display:false } }
+        }
+      },
+      plugins: [makeValueLabelPlugin(function(v){ return fmtNum(v, 1); }, function(){ return 6; })]
+    });
+  }
+
+  function renderCortesEditor(){
+    var box = document.getElementById('cortes-editor');
+    box.innerHTML = '';
+    cortesState.forEach(function(v, i){
+      var row = document.createElement('div');
+      row.className = 'corte-row';
+      var tag = document.createElement('div');
+      tag.className = 'tag';
+      tag.textContent = (i+1) + 'ºC';
+      var input = document.createElement('input');
+      input.type = 'number';
+      input.step = '0.01';
+      input.value = v;
+      input.setAttribute('aria-label', 'Produtividade do corte ' + (i+1) + ' em toneladas por hectare');
+      input.style.height = '36px';
+      input.style.borderRadius = '8px';
+      input.style.border = '0.5px solid var(--border-strong)';
+      input.style.padding = '0 10px';
+      input.style.fontFamily = 'var(--font-mono)';
+      input.style.fontSize = '14px';
+      input.addEventListener('input', function(){
+        cortesState[i] = parseFloat(input.value) || 0;
+        renderPreview();
+        renderGoalResult();
+        renderProductivityChart();
+        renderCashFlow();
+    renderFinanceComparison();
+      });
+      row.appendChild(tag);
+      row.appendChild(input);
+      box.appendChild(row);
+    });
+    renderProductivityChart();
+  }
+
+  document.getElementById('btn-add-corte').addEventListener('click', function(){
+    if (cortesState.length >= 10) return;
+    var last = cortesState[cortesState.length-1] || 50;
+    cortesState.push(Math.max(0, Math.round((last - 10) * 100) / 100));
+    renderCortesEditor();
+    renderPreview();
+    renderGoalResult();
+    renderCashFlow();
+    renderFinanceComparison();
+  });
+  document.getElementById('btn-remove-corte').addEventListener('click', function(){
+    if (cortesState.length <= 1) return;
+    cortesState.pop();
+    renderCortesEditor();
+    renderPreview();
+    renderGoalResult();
+    renderCashFlow();
+    renderFinanceComparison();
+  });
+
+  // ---------- calculation engine ----------
+  // Mirrors the spreadsheet logic, validated cell-by-cell against the workbook.
+  // Arrendamento: o fornecedor recebe/paga em quantidade de cana (Ton/Alq/Ano), convertida para
+  // Ton/ha/Ano pela área do alqueire, e então valorizada pela receita R$/ton do próprio cenário —
+  // por isso o arrendamento em R$/ha/ano é sempre calculado, nunca digitado diretamente.
+  // Arrendamento do Ano 0: do início do arrendamento (topografia, sistematização, correção de solo,
+  // plantio e tratos da cana planta) até o 1ºC corre pelo menos 12 meses de arrendamento sem nenhuma
+  // colheita ainda — um ano de aluguel "a mais" que o ciclo tem que cobrir. Seguindo a mesma lógica do
+  // Demattê (Implantação + Amort. Ano 0 = Valor por Safra Produtiva, com Amort. Ano 0 = Implantação ×
+  // Taxa de Reforma, e Taxa de Reforma = 1/nº de cortes), esse ano extra é amortizado dividindo-o
+  // igualmente pelos n cortes do ciclo — exatamente como um custo anual "a mais" que se repete durante
+  // toda a vida útil do canavial, e não como um custo único diluído pela tonelagem total (como o Plantio).
+  // Custo do fornecedor (usado no saldo) = Arrendamento + Arrend. Implantação (Ano 0) + Plantio + Tratos.
+  // CT foi removido por enquanto.
+  function calcScenario(inputs){
+    var tch = inputs.tch.filter(function(v){ return v !== null && v !== undefined; });
+    var n = tch.length;
+    var cicloTon = tch.reduce(function(a,b){ return a+b; }, 0);
+    var tchMedioCiclo = n ? cicloTon / n : 0;
+    var tchSem1 = tch.slice(1);
+    var tchMedioSem1 = tchSem1.length ? tchSem1.reduce(function(a,b){return a+b;},0) / tchSem1.length : 0;
+
+    var plantioConst = cicloTon > 0 ? inputs.plantioHa / cicloTon : 0;
+    var tratosConst = tchMedioSem1 > 0 ? inputs.tratosHa / tchMedioSem1 : 0;
+    var receitaTonBruta = inputs.kgATR * inputs.precoATR;
+    var funruralPct = inputs.funruralPct || 0;
+    var receitaTon = receitaTonBruta * (1 - funruralPct / 100);
+    var funruralValorTon = receitaTonBruta - receitaTon;
+
+    // O arrendamento é indexado a um ATR de referência (fixo, tipo Consecana) — não ao ATR
+    // específico do solo daquele ambiente, que só entra na receita.
+    var arrendReceitaRef = inputs.kgAtrRef * inputs.precoATR;
+    var arrendTonHa = HA_POR_ALQUEIRE > 0 ? inputs.arrendTonAlq / HA_POR_ALQUEIRE : 0;
+    var arrendHa = arrendTonHa * arrendReceitaRef;
+    var taxaReformaImplicita = n > 0 ? 1 / n : 0;
+    var amortAno0Ha = arrendHa * taxaReformaImplicita;
+
+    var perCorte = tch.map(function(tchCorte, i){
+      if (tchCorte <= 0) return null;
+      var arrend = arrendHa / tchCorte;
+      var arrendImplantacao = amortAno0Ha / tchCorte;
+      var plantio = plantioConst;
+      var tratos = (i === 0) ? 0 : tratosConst;
+      var custoFornecedor = arrend + arrendImplantacao + plantio + tratos;
+      var saldo = receitaTon - custoFornecedor;
+      return {
+        corte: i+1, tch: tchCorte, arrend: arrend, arrendImplantacao: arrendImplantacao, plantio: plantio, tratos: tratos,
+        custoFornecedor: custoFornecedor,
+        receita: receitaTon, saldo: saldo, percReceita: receitaTon ? saldo/receitaTon : 0
+      };
+    });
+
+    var validCortes = perCorte.filter(Boolean);
+    var custoCicloPonderado = cicloTon > 0
+      ? validCortes.reduce(function(s, c){ return s + c.custoFornecedor * c.tch; }, 0) / cicloTon
+      : 0;
+    var saldoCiclo = receitaTon - custoCicloPonderado;
+    var percReceitaCiclo = receitaTon ? saldoCiclo / receitaTon : 0;
+
+    return {
+      perCorte: perCorte, cicloTon: cicloTon, tchMedioCiclo: tchMedioCiclo,
+      receitaTon: receitaTon, receitaTonBruta: receitaTonBruta, funruralValorTon: funruralValorTon,
+      custoCicloPonderado: custoCicloPonderado,
+      saldoCiclo: saldoCiclo, percReceitaCiclo: percReceitaCiclo,
+      arrendTonHa: arrendTonHa, arrendHa: arrendHa,
+      amortAno0Ha: amortAno0Ha, taxaReformaImplicita: taxaReformaImplicita
+    };
+  }
+
+  // ---------- fluxo de caixa ----------
+  // Visão de desembolso real por safra (diferente do custo por tonelada):
+  // - Arrendamento: cobrado todo ano, do Ano 0 (implantação) até o último corte.
+  // - Plantio: sai por inteiro no Ano 0, nunca mais depois.
+  // - Tratos Culturais: pagos no ano ANTERIOR à safra que preparam (por isso usam o tch do
+  //   próximo corte) — e não existem no último corte, já que não há uma "próxima" safra a preparar.
+  function calcCashFlow(inputs){
+    var tch = inputs.tch.filter(function(v){ return v !== null && v !== undefined && v > 0; });
+    var n = tch.length;
+    if (n === 0) return { rows: [] };
+    var tchSem1 = tch.slice(1);
+    var tchMedioSem1 = tchSem1.length ? tchSem1.reduce(function(a,b){return a+b;},0) / tchSem1.length : 0;
+    var tratosConst = tchMedioSem1 > 0 ? inputs.tratosHa / tchMedioSem1 : 0;
+    var receitaTonBruta = inputs.kgATR * inputs.precoATR;
+    var funruralPct = inputs.funruralPct || 0;
+    var receitaTon = receitaTonBruta * (1 - funruralPct / 100);
+    var arrendReceitaRef = inputs.kgAtrRef * inputs.precoATR;
+    var arrendTonHa = HA_POR_ALQUEIRE > 0 ? inputs.arrendTonAlq / HA_POR_ALQUEIRE : 0;
+    var arrendHa = arrendTonHa * arrendReceitaRef;
+
+    var rows = [];
+    var totalAno0 = arrendHa + inputs.plantioHa;
+    var saldoAno0 = 0 - totalAno0;
+    rows.push({
+      label: '0', arrendamento: arrendHa, plantio: inputs.plantioHa, tratos: 0,
+      totalDespesas: totalAno0, producao: 0, receita: 0,
+      saldoSafra: saldoAno0, saldoAcumulado: saldoAno0,
+      retornoSafra: totalAno0 ? saldoAno0/totalAno0 : null,
+      retornoAcum: totalAno0 ? saldoAno0/totalAno0 : null
+    });
+
+    var saldoAcum = saldoAno0, despesaAcum = totalAno0;
+    for (var i = 0; i < n; i++){
+      var tratos = (i < n - 1) ? tratosConst * tch[i+1] : 0;
+      var totalDespesas = arrendHa + tratos;
+      var receita = tch[i] * receitaTon;
+      var saldoSafra = receita - totalDespesas;
+      saldoAcum += saldoSafra;
+      despesaAcum += totalDespesas;
+      rows.push({
+        label: (i+1) + 'ºC', arrendamento: arrendHa, plantio: 0, tratos: tratos,
+        totalDespesas: totalDespesas, producao: tch[i], receita: receita,
+        saldoSafra: saldoSafra, saldoAcumulado: saldoAcum,
+        retornoSafra: totalDespesas ? saldoSafra/totalDespesas : null,
+        retornoAcum: despesaAcum ? saldoAcum/despesaAcum : null
+      });
+    }
+    return { rows: rows };
+  }
+
+  var cashflowChartInstance = null;
+  function renderCashFlow(){
+    var inputs = readInputs();
+    var cf = calcCashFlow(inputs);
+    var rows = cf.rows;
+
+    var payback = rows.slice(1).find(function(r){ return r.saldoAcumulado >= 0; });
+    var paybackBox = document.getElementById('cashflow-payback-wrap');
+    if (payback){
+      paybackBox.innerHTML = '<span class="badge good"><span class="dot"></span>Payback no ' + payback.label + '</span>';
+    } else {
+      paybackBox.innerHTML = '<span class="badge bad"><span class="dot"></span>Não recupera o investimento dentro do ciclo</span>';
+    }
+
+    var table = document.getElementById('cashflow-table');
+    var head = '<thead><tr><th>Fim do ano</th><th>Arrendamento</th><th>Plantio</th><th>Tratos culturais</th>' +
+      '<th>Total despesas</th><th>Produção</th><th>Receita</th><th>Saldo safra</th><th>Saldo acumulado</th>' +
+      '<th>Retorno safra</th><th>Retorno acum.</th></tr></thead>';
+    var body = rows.map(function(r){
+      return '<tr' + (r.label === '0' ? ' class="ciclo-row"' : '') + '>' +
+        '<td>' + r.label + '</td>' +
+        '<td>' + (r.arrendamento ? fmtBRL.format(r.arrendamento) : '—') + '</td>' +
+        '<td>' + (r.plantio ? fmtBRL.format(r.plantio) : '—') + '</td>' +
+        '<td>' + (r.tratos ? fmtBRL.format(r.tratos) : '—') + '</td>' +
+        '<td>' + fmtBRL.format(r.totalDespesas) + '</td>' +
+        '<td>' + (r.producao ? fmtNum(r.producao, 1) : '—') + '</td>' +
+        '<td>' + (r.receita ? fmtBRL.format(r.receita) : '—') + '</td>' +
+        '<td class="' + (r.saldoSafra >= 0 ? 'pos' : 'neg') + '">' + fmtBRL.format(r.saldoSafra) + '</td>' +
+        '<td class="' + (r.saldoAcumulado >= 0 ? 'pos' : 'neg') + '">' + fmtBRL.format(r.saldoAcumulado) + '</td>' +
+        '<td class="' + (r.retornoSafra >= 0 ? 'pos' : 'neg') + '">' + (r.retornoSafra !== null ? fmtPct(r.retornoSafra) : '—') + '</td>' +
+        '<td class="' + (r.retornoAcum >= 0 ? 'pos' : 'neg') + '">' + (r.retornoAcum !== null ? fmtPct(r.retornoAcum) : '—') + '</td>' +
+      '</tr>';
+    }).join('');
+    table.innerHTML = head + '<tbody>' + body + '</tbody>';
+
+    var canvas = document.getElementById('cashflowChart');
+    var labels = rows.map(function(r){ return r.label === '0' ? 'Ano 0' : r.label; });
+    var saldoSafraData = rows.map(function(r){ return Math.round(r.saldoSafra); });
+    var saldoAcumData = rows.map(function(r){ return Math.round(r.saldoAcumulado); });
+
+    if (isCanvasVisible(canvas)){
+    if (cashflowChartInstance){ cashflowChartInstance.destroy(); }
+    cashflowChartInstance = new Chart(canvas, {
+      type: 'bar',
+      data: {
+        labels: labels,
+        datasets: [
+          { type: 'bar', label: 'Saldo da safra', data: saldoSafraData, backgroundColor: function(ctx){ return ctx.raw >= 0 ? '#7FC4B8' : '#D99A8E'; }, borderRadius: 4, maxBarThickness: 40, order: 2 },
+          { type: 'line', label: 'Saldo acumulado', data: saldoAcumData, borderColor: '#1D5C57', backgroundColor: '#1D5C57', pointRadius: 4, tension: 0.2, borderWidth: 2, order: 1 }
+        ]
+      },
+      options: {
+        responsive: true, maintainAspectRatio: false,
+        layout: { padding: { top: 26, bottom: 6 } },
+        plugins: { legend: { display: false } },
+        scales: {
+          y: { title: { display:true, text:'R$' }, grid: { color:'#E1E0D5' } },
+          x: { grid: { display:false } }
+        }
+      },
+      plugins: [makeValueLabelPlugin(
+        function(v, di){ return (v>=0?'+':'') + fmtNum(v/1000,1) + 'k'; },
+        function(di){ return di === 0 ? 8 : 20; }
+      )]
+    });
+    }
+  }
+
+  // ---------- cana vs. aplicação financeira ----------
+  // Pergunta: em vez de gastar a despesa de cada ano no canavial, e se esse mesmo valor fosse
+  // investido numa aplicação financeira? A despesa de cada ano entra como um aporte (sempre
+  // positivo) que rende juros compostos ano a ano — sem nenhuma "receita de cana" nesse braço,
+  // já que, nesse cenário hipotético, você não estaria plantando. No final, compara-se esse
+  // acumulado contra o resultado real da cana (que já inclui a receita, no Saldo Acumulado).
+  function calcFinancialComparison(despesas, taxaMensalPct){
+    var taxaAnual = Math.pow(1 + taxaMensalPct/100, 12) - 1;
+    var balances = [despesas[0]];
+    for (var i = 1; i < despesas.length; i++){
+      balances[i] = balances[i-1] * (1 + taxaAnual) + despesas[i];
+    }
+    return { taxaAnual: taxaAnual, balances: balances };
+  }
+
+  // IR incide só sobre o ganho (saldo final bruto − total aportado), nunca sobre o valor investido.
+  function applyIRGanho(saldoFinalBruto, totalAportes, irPct){
+    var ganho = saldoFinalBruto - totalAportes;
+    var ir = ganho > 0 ? ganho * (irPct / 100) : 0;
+    return { ganho: ganho, ir: ir, liquido: saldoFinalBruto - ir };
+  }
+
+  // TIR (taxa interna de retorno) anual do próprio fluxo de caixa líquido da cana — para referência:
+  // é a taxa de retorno que o investimento na cana efetivamente rende.
+  function calcIRR(cashFlows){
+    function npv(r){
+      return cashFlows.reduce(function(acc, cf, t){ return acc + cf / Math.pow(1 + r, t); }, 0);
+    }
+    var lo = -0.99, hi = 10;
+    var fLo = npv(lo), fHi = npv(hi);
+    if ((fLo > 0) === (fHi > 0)) return null;
+    for (var iter = 0; iter < 200; iter++){
+      var mid = (lo + hi) / 2;
+      var fMid = npv(mid);
+      if (Math.abs(fMid) < 1e-6) return mid;
+      if ((fMid > 0) === (fLo > 0)){ lo = mid; fLo = fMid; } else { hi = mid; }
+    }
+    return (lo + hi) / 2;
+  }
+
+  // Taxa de equilíbrio: qual taxa mensal faria o saldo final LÍQUIDO da aplicação (já descontado
+  // o IR sobre o ganho) empatar com o saldo final real da cana (que já é líquido de Funrural)?
+  // Como a aplicação só recebe aportes positivos, ela cresce de forma monotônica com a taxa —
+  // então existe no máximo uma taxa de empate dentro de uma faixa ampla (-99% a +500% ao mês).
+  // Se não houver raiz nesse intervalo, um dos dois lados vence em qualquer taxa razoável, e isso
+  // é reportado explicitamente em vez de forçar um número.
+  function bisectBreakevenRate(despesas, targetFinalCana, irPct){
+    var totalAportes = despesas.reduce(function(a,b){ return a+b; }, 0);
+    function financeFinalAt(taxaMensalPct){
+      var bruto = calcFinancialComparison(despesas, taxaMensalPct).balances[despesas.length - 1];
+      return applyIRGanho(bruto, totalAportes, irPct).liquido;
+    }
+    var lo = -99, hi = 500;
+    var fLo = financeFinalAt(lo) - targetFinalCana;
+    var fHi = financeFinalAt(hi) - targetFinalCana;
+    if (fLo === 0) return lo;
+    if (fHi === 0) return hi;
+    if ((fLo > 0) === (fHi > 0)){
+      return { infeasible: true, direction: fLo > 0 ? 'financeiro_sempre_maior' : 'cana_sempre_maior' };
+    }
+    for (var iter = 0; iter < 100; iter++){
+      var mid = (lo + hi) / 2;
+      var fMid = financeFinalAt(mid) - targetFinalCana;
+      if (Math.abs(fMid) < 0.01) return mid;
+      if ((fMid > 0) === (fLo > 0)){ lo = mid; fLo = fMid; } else { hi = mid; }
+    }
+    return (lo + hi) / 2;
+  }
+
+  var financeChartInstance = null;
+  function renderFinanceComparison(){
+    var inputs = readInputs();
+    var cf = calcCashFlow(inputs);
+    var rows = cf.rows;
+    if (!rows.length) return;
+
+    var taxaMensalPct = parseFloat(document.getElementById('in-taxa-mensal').value) || 0;
+    var irPct = parseFloat(document.getElementById('in-ir-aplicacao').value) || 0;
+    var despesas = rows.map(function(r){ return r.totalDespesas; });
+    var saldosSafra = rows.map(function(r){ return r.saldoSafra; });
+    var fin = calcFinancialComparison(despesas, taxaMensalPct);
+    var irr = calcIRR(saldosSafra);
+
+    var totalAportes = despesas.reduce(function(a,b){ return a+b; }, 0);
+    var finBruto = fin.balances[fin.balances.length - 1];
+    var irCalc = applyIRGanho(finBruto, totalAportes, irPct);
+
+    var finalCana = rows[rows.length - 1].saldoAcumulado;
+    var finalFinanceiro = irCalc.liquido;
+    var diff = finalCana - finalFinanceiro;
+    var canaVence = diff > 0;
+
+    var winnerBox = document.getElementById('finance-winner-wrap');
+    winnerBox.innerHTML = '<span class="badge ' + (canaVence ? 'good' : 'bad') + '"><span class="dot"></span>' +
+      (canaVence ? 'A cana rende mais' : 'A aplicação financeira rende mais') + '</span>';
+
+    var breakeven = bisectBreakevenRate(despesas, finalCana, irPct);
+    var breakevenNoteHtml;
+    var breakevenValueHtml;
+    if (breakeven && breakeven.infeasible){
+      if (breakeven.direction === 'financeiro_sempre_maior'){
+        breakevenValueHtml = '—';
+        breakevenNoteHtml = '<p class="status-msg" style="color: var(--bad);">Não existe taxa de equilíbrio: como a aplicação só recebe aportes positivos, ela já rende mais que a cana mesmo sem ganho de juros (0% a.m.).</p>';
+      } else {
+        breakevenValueHtml = '—';
+        breakevenNoteHtml = '<p class="status-msg" style="color: var(--good);">Não existe taxa de equilíbrio: a cana rende mais que a aplicação mesmo com juros muito altos (até 500% a.m. testados).</p>';
+      }
+    } else {
+      breakevenValueHtml = fmtNum(breakeven, 3) + '% a.m.';
+      breakevenNoteHtml = '<p class="status-msg">Abaixo de ' + fmtNum(breakeven, 2) + '% a.m., a cana rende mais. Acima disso, a aplicação financeira rende mais.</p>';
+    }
+
+    var metricsBox = document.getElementById('finance-metrics');
+    metricsBox.innerHTML =
+      '<div class="metric"><div class="label">Taxa anual equivalente</div><div class="value">' + fmtPct(fin.taxaAnual) + '</div></div>' +
+      '<div class="metric"><div class="label">TIR da cana (anual)</div><div class="value">' + (irr !== null ? fmtPct(irr) : '—') + '</div></div>' +
+      '<div class="metric"><div class="label">Taxa de equilíbrio (mensal)</div><div class="value">' + breakevenValueHtml + '</div></div>' +
+      '<div class="metric"><div class="label">Saldo final — Cana (líquido)</div><div class="value">' + fmtBRL.format(finalCana) + '</div></div>' +
+      '<div class="metric"><div class="label">Aplicação — bruto</div><div class="value">' + fmtBRL.format(finBruto) + '</div></div>' +
+      '<div class="metric"><div class="label">IR pago (aplicação)</div><div class="value neg">-' + fmtBRL.format(irCalc.ir) + '</div></div>' +
+      '<div class="metric"><div class="label">Saldo final — Aplicação (líquido)</div><div class="value">' + fmtBRL.format(finalFinanceiro) + '</div></div>' +
+      '<div class="metric"><div class="label">Diferença</div><div class="value ' + (canaVence ? 'pos' : 'neg') + '">' + (diff>=0?'+':'') + fmtBRL.format(diff) + '</div></div>';
+    document.getElementById('finance-breakeven-note').innerHTML = breakevenNoteHtml;
+
+    var canvas = document.getElementById('financeChart');
+    var labels = rows.map(function(r){ return r.label === '0' ? 'Ano 0' : r.label; });
+    var canaData = rows.map(function(r){ return Math.round(r.saldoAcumulado); });
+    var finData = fin.balances.map(function(v){ return Math.round(v); });
+
+    if (isCanvasVisible(canvas)){
+    if (financeChartInstance){ financeChartInstance.destroy(); }
+    financeChartInstance = new Chart(canvas, {
+      type: 'line',
+      data: {
+        labels: labels,
+        datasets: [
+          { label: 'Cana (saldo real, com receita)', data: canaData, borderColor: '#1D5C57', backgroundColor: '#1D5C57', pointRadius: 4, tension: 0.2, borderWidth: 2 },
+          { label: 'Aplicação financeira (despesa investida)', data: finData, borderColor: '#3A6EA5', backgroundColor: '#3A6EA5', pointRadius: 4, tension: 0.2, borderWidth: 2, borderDash: [6,3] }
+        ]
+      },
+      options: {
+        responsive: true, maintainAspectRatio: false,
+        layout: { padding: { top: 26, bottom: 6 } },
+        plugins: { legend: { display: false } },
+        scales: {
+          y: { title: { display:true, text:'R$ acumulado' }, grid: { color:'#E1E0D5' } },
+          x: { grid: { display:false } }
+        }
+      },
+      plugins: [makeValueLabelPlugin(
+        function(v){ return fmtNum(v/1000,1) + 'k'; },
+        function(di, i){ return di === 0 ? 8 : 20; }
+      )]
+    });
+    }
+  }
+  document.getElementById('in-taxa-mensal').addEventListener('input', renderFinanceComparison);
+  document.getElementById('in-ir-aplicacao').addEventListener('input', renderFinanceComparison);
+
+
+  function classify(pct){
+    if (pct > 0.03) return { key:'good', label:'Viável' };
+    if (pct < -0.03) return { key:'bad', label:'Inviável' };
+    return { key:'warn', label:'Marginal' };
+  }
+
+  // ---------- goal seek ----------
+  // Generic bisection: works for any variable because, for a fixed set of the other
+  // inputs, o percentual de margem cresce ou decresce de forma monotônica com cada
+  // variável (mais receita ou menos custo só melhora a margem, nunca oscila).
+  function percWithOverride(baseInputs, varKey, value){
+    var inputs = {
+      kgATR: baseInputs.kgATR, precoATR: baseInputs.precoATR, arrendTonAlq: baseInputs.arrendTonAlq,
+      kgAtrRef: baseInputs.kgAtrRef, plantioHa: baseInputs.plantioHa, tratosHa: baseInputs.tratosHa, tch: baseInputs.tch.slice()
+    };
+    if (varKey === 'produtividade_scale'){
+      inputs.tch = baseInputs.tch.map(function(t){ return t * value; });
+    } else {
+      inputs[varKey] = value;
+    }
+    return calcScenario(inputs).percReceitaCiclo;
+  }
+
+  function bisectGoalSeek(baseInputs, varKey, target){
+    var def = goalSeekVars[varKey];
+    var lo = def.lo, hi = def.hi;
+    var fLo = percWithOverride(baseInputs, varKey, lo) - target;
+    var fHi = percWithOverride(baseInputs, varKey, hi) - target;
+    if (fLo === 0) return lo;
+    if (fHi === 0) return hi;
+    if ((fLo > 0) === (fHi > 0)) return null; // not bracketed within a reasonable range
+    for (var iter = 0; iter < 100; iter++){
+      var mid = (lo + hi) / 2;
+      var fMid = percWithOverride(baseInputs, varKey, mid) - target;
+      if (Math.abs(fMid) < 1e-7) return mid;
+      if ((fMid > 0) === (fLo > 0)) { lo = mid; fLo = fMid; } else { hi = mid; }
+    }
+    return (lo + hi) / 2;
+  }
+
+  function currentValueOf(baseInputs, varKey){
+    return varKey === 'produtividade_scale' ? 1 : baseInputs[varKey];
+  }
+
+  function fmtGoalValue(def, v){
+    return def.prefix + fmtNum(v, def.decimals) + def.suffix;
+  }
+
+  function applyGoalValue(varKey, solved){
+    var def = goalSeekVars[varKey];
+    if (varKey === 'produtividade_scale'){
+      cortesState = cortesState.map(function(t){ return Math.round(t * solved * 100) / 100; });
+      renderCortesEditor();
+    } else {
+      document.getElementById(def.fieldId).value = (Math.round(solved * Math.pow(10, def.decimals)) / Math.pow(10, def.decimals));
+    }
+    renderPreview();
+    renderGoalResult();
+    renderCashFlow();
+    renderFinanceComparison();
+    showToast(def.label + ' aplicado ao cenário');
+  }
+
+  function renderGoalResult(){
+    var box = document.getElementById('goal-result');
+    var targetPct = parseFloat(document.getElementById('goal-target').value);
+    if (!isFinite(targetPct)){
+      box.innerHTML = '<p class="status-msg error">Informe uma meta válida.</p>';
+      return;
+    }
+    var target = targetPct / 100;
+    var baseInputs = readInputs();
+    var currentPct = calcScenario(baseInputs).percReceitaCiclo;
+    var improves = target > currentPct;
+
+    var rowsHtml = Object.keys(goalSeekVars).map(function(varKey){
+      var def = goalSeekVars[varKey];
+      var currentVal = currentValueOf(baseInputs, varKey);
+      var solved = bisectGoalSeek(baseInputs, varKey, target);
+
+      if (solved === null){
+        return '<tr><td>' + def.label + '</td><td>' + fmtGoalValue(def, currentVal) + '</td>' +
+          '<td colspan="2" style="color: var(--ink-faint); text-align:left;">não atingível ajustando só esta variável</td><td></td></tr>';
+      }
+
+      var delta = solved - currentVal;
+      var deltaPct = currentVal !== 0 ? (delta / currentVal) * 100 : null;
+      return '<tr>' +
+        '<td>' + def.label + '</td>' +
+        '<td>' + fmtGoalValue(def, currentVal) + '</td>' +
+        '<td class="' + (improves ? 'pos' : 'neg') + '">' + fmtGoalValue(def, solved) + '</td>' +
+        '<td class="' + (delta >= 0 ? 'pos' : 'neg') + '">' + (delta>=0?'+':'') + fmtGoalValue(def, delta) +
+          (deltaPct !== null ? ' (' + (delta>=0?'+':'') + deltaPct.toFixed(1) + '%)' : '') + '</td>' +
+        '<td><button class="small btn-goal-apply" type="button" data-varkey="' + varKey + '" data-solved="' + solved + '">Aplicar</button></td>' +
+      '</tr>';
+    }).join('');
+
+    box.innerHTML =
+      '<div class="preview-summary" style="margin-bottom: 1.1rem;">' +
+        '<div class="metric"><div class="label">Situação atual</div><div class="value">' + fmtPct(currentPct) + '</div></div>' +
+        '<div class="metric"><div class="label">Meta</div><div class="value">' + fmtPct(target) + '</div></div>' +
+      '</div>' +
+      '<div class="table-scroll"><table>' +
+        '<thead><tr><th>Variável</th><th>Atual</th><th>Necessário</th><th>Variação</th><th></th></tr></thead>' +
+        '<tbody>' + rowsHtml + '</tbody>' +
+      '</table></div>';
+
+    box.querySelectorAll('.btn-goal-apply').forEach(function(btn){
+      btn.addEventListener('click', function(){
+        applyGoalValue(btn.getAttribute('data-varkey'), parseFloat(btn.getAttribute('data-solved')));
+      });
+    });
+  }
+
+  document.getElementById('goal-target').addEventListener('input', renderGoalResult);
+
+  function readInputs(){
+    return {
+      ambiente: document.getElementById('in-ambiente').value,
+      mesPlantio: document.getElementById('in-mes-plantio').value,
+      kgATR: parseFloat(document.getElementById('in-kgatr').value) || 0,
+      precoATR: parseFloat(document.getElementById('in-precoatr').value) || 0,
+      arrendTonAlq: parseFloat(document.getElementById('in-arrend-tonalq').value) || 0,
+      kgAtrRef: parseFloat(document.getElementById('in-kgatr-ref').value) || 0,
+      funruralPct: parseFloat(document.getElementById('in-funrural').value) || 0,
+      plantioHa: parseFloat(document.getElementById('in-plantio').value) || 0,
+      tratosHa: parseFloat(document.getElementById('in-tratos').value) || 0,
+      tch: cortesState.slice()
+    };
+  }
+
+  // Carrega um cenário salvo de volta no formulário para visualizar/editar/resalvar.
+  function loadScenarioIntoBuilder(scenario){
+    var inp = scenario.inputs || {};
+    if (inp.ambiente) document.getElementById('in-ambiente').value = inp.ambiente;
+    if (inp.mesPlantio) document.getElementById('in-mes-plantio').value = inp.mesPlantio;
+    if (inp.kgATR !== undefined) document.getElementById('in-kgatr').value = inp.kgATR;
+    if (inp.precoATR !== undefined) document.getElementById('in-precoatr').value = inp.precoATR;
+    if (inp.arrendTonAlq !== undefined) document.getElementById('in-arrend-tonalq').value = inp.arrendTonAlq;
+    if (inp.kgAtrRef !== undefined) document.getElementById('in-kgatr-ref').value = inp.kgAtrRef;
+    if (inp.funruralPct !== undefined) document.getElementById('in-funrural').value = inp.funruralPct;
+    if (inp.plantioHa !== undefined) document.getElementById('in-plantio').value = inp.plantioHa;
+    if (inp.tratosHa !== undefined) document.getElementById('in-tratos').value = inp.tratosHa;
+    if (Array.isArray(inp.tch) && inp.tch.length) cortesState = inp.tch.slice();
+    document.getElementById('in-nome').value = scenario.name;
+    showPage('builder');
+    renderCortesEditor();
+    showToast('"' + scenario.name + '" carregado para edição');
+  }
+
+  function renderPreview(){
+    var inputs = readInputs();
+    var result = calcScenario(inputs);
+    var cls = classify(result.percReceitaCiclo);
+
+    document.getElementById('calc-ton-ha').textContent = fmtNum(result.arrendTonHa, 2) + ' ton/ha';
+    document.getElementById('calc-arrend-rsha').textContent = fmtBRL.format(result.arrendHa);
+    document.getElementById('calc-taxa-reforma').textContent = fmtPct(result.taxaReformaImplicita);
+    document.getElementById('calc-amort-ano0').textContent = fmtBRL.format(result.amortAno0Ha);
+    document.getElementById('calc-receita-bruta').textContent = fmtBRL.format(result.receitaTonBruta);
+    document.getElementById('calc-funrural-valor').textContent = '-' + fmtBRL.format(result.funruralValorTon);
+    document.getElementById('calc-receita-liquida').textContent = fmtBRL.format(result.receitaTon);
+
+    var metricsBox = document.getElementById('preview-metrics');
+    metricsBox.innerHTML =
+      '<div class="metric"><div class="label">Receita R$/ton</div><div class="value">' + fmtBRL.format(result.receitaTon) + '</div></div>' +
+      '<div class="metric"><div class="label">Custo ciclo R$/ton</div><div class="value">' + fmtBRL.format(result.custoCicloPonderado) + '</div></div>' +
+      '<div class="metric"><div class="label">Saldo ciclo R$/ton</div><div class="value ' + (result.saldoCiclo>=0?'pos':'neg') + '">' + fmtBRL.format(result.saldoCiclo) + '</div></div>' +
+      '<div class="metric"><div class="label">Ton no ciclo</div><div class="value">' + fmtNum(result.cicloTon,0) + '</div></div>';
+
+    document.getElementById('preview-badge-wrap').innerHTML =
+      '<span class="badge ' + cls.key + '"><span class="dot"></span>' + cls.label + ' — ' + fmtPct(result.percReceitaCiclo) + ' da receita</span>';
+
+    var table = document.getElementById('preview-table');
+    var head = '<thead><tr><th>Corte</th><th>tch</th><th>Arrend.</th><th>Arrend. Implantação</th><th>Plantio</th><th>Tratos</th><th>Custo fornecedor</th><th>Receita</th><th>Saldo</th><th>% receita</th></tr></thead>';
+    var rows = result.perCorte.filter(Boolean).map(function(c){
+      return '<tr><td>' + c.corte + 'ºC</td><td>' + fmtNum(c.tch,1) + '</td><td>' + fmtBRL.format(c.arrend) + '</td><td>' + fmtBRL.format(c.arrendImplantacao) + '</td><td>' + fmtBRL.format(c.plantio) +
+        '</td><td>' + fmtBRL.format(c.tratos) + '</td><td>' + fmtBRL.format(c.custoFornecedor) + '</td><td>' + fmtBRL.format(c.receita) +
+        '</td><td class="' + (c.saldo>=0?'pos':'neg') + '">' + fmtBRL.format(c.saldo) + '</td><td class="' + (c.saldo>=0?'pos':'neg') + '">' + fmtPct(c.percReceita) + '</td></tr>';
+    }).join('');
+    var cicloRow = '<tr class="ciclo-row"><td>Ciclo</td><td>' + fmtNum(result.tchMedioCiclo,1) + '</td><td colspan="4"></td><td>' + fmtBRL.format(result.custoCicloPonderado) +
+      '</td><td>' + fmtBRL.format(result.receitaTon) + '</td><td class="' + (result.saldoCiclo>=0?'pos':'neg') + '">' + fmtBRL.format(result.saldoCiclo) +
+      '</td><td class="' + (result.saldoCiclo>=0?'pos':'neg') + '">' + fmtPct(result.percReceitaCiclo) + '</td></tr>';
+    table.innerHTML = head + '<tbody>' + rows + cicloRow + '</tbody>';
+
+    return { inputs: inputs, result: result };
+  }
+
+  // wire inputs
+  ['in-kgatr','in-precoatr','in-arrend-tonalq','in-kgatr-ref','in-funrural','in-plantio','in-tratos'].forEach(function(id){
+    document.getElementById(id).addEventListener('input', function(){
+      renderPreview();
+      renderGoalResult();
+      renderCashFlow();
+    renderFinanceComparison();
+    });
+  });
+
+  // ---------- persistence ----------
+  var savedScenarios = [];
+  var selectedIds = {};
+
+  function storageAvailable(){
+    return typeof window.storage !== 'undefined' && window.storage !== null;
+  }
+
+  function renderStorageWarning(){
+    var box = document.getElementById('storage-warning');
+    if (storageAvailable()){ box.innerHTML = ''; return; }
+    box.innerHTML =
+      '<p style="font-size:12.5px; color: var(--warn); background: var(--warn-tint); border-radius: 8px; padding: 8px 12px; margin: 0 0 1rem;">' +
+      'Armazenamento automático indisponível neste ambiente — os cenários salvos ficam guardados apenas nesta sessão (nesta aba, enquanto não recarregar a página). ' +
+      'Use "Exportar cenários" antes de fechar para não perder o trabalho, e "Importar cenários" para recuperá-los depois.' +
+      '</p>';
+  }
+
+  // Carrega o que existir no armazenamento persistente (se disponível). Independente do
+  // resultado, savedScenarios em memória segue funcionando normalmente durante a sessão.
+  async function loadScenarios(){
+    if (storageAvailable()){
+      try{
+        var listRes = await window.storage.list('cenario:', false);
+        var keys = (listRes && listRes.keys) ? listRes.keys : [];
+        var loaded = [];
+        for (var i=0; i<keys.length; i++){
+          try{
+            var res = await window.storage.get(keys[i], false);
+            if (res && res.value){ loaded.push(JSON.parse(res.value)); }
+          } catch(e){ /* skip unreadable key */ }
+        }
+        loaded.sort(function(a,b){ return (b.createdAt||0) - (a.createdAt||0); });
+        savedScenarios = loaded;
+      } catch(e){
+        console.error('loadScenarios failed:', e);
+      }
+    }
+    renderStorageWarning();
+    try{
+      renderScenarioList();
+      renderComparison();
+    } catch(e){
+      console.error('renderScenarioList/renderComparison failed:', e);
+    }
+  }
+
+  function upsertLocal(scenario){
+    var idx = savedScenarios.findIndex(function(s){ return s.id === scenario.id; });
+    if (idx >= 0) savedScenarios[idx] = scenario; else savedScenarios.unshift(scenario);
+  }
+
+  async function saveScenario(){
+    var nameInput = document.getElementById('in-nome');
+    var name = nameInput.value.trim();
+    var statusEl = document.getElementById('save-status');
+    statusEl.classList.remove('error');
+
+    if (!name){
+      statusEl.textContent = 'Dê um nome ao cenário antes de salvar.';
+      statusEl.classList.add('error');
+      return;
+    }
+
+    var preview = renderPreview();
+    var scenario = {
+      id: uid(),
+      name: name,
+      createdAt: Date.now(),
+      inputs: preview.inputs,
+      result: preview.result
+    };
+
+    // Salva em memória imediatamente — isso sempre funciona, independente do storage.
+    upsertLocal(scenario);
+    renderScenarioList();
+    renderComparison();
+    nameInput.value = '';
+    showToast('"' + scenario.name + '" salvo nesta sessão');
+
+    if (!storageAvailable()){
+      statusEl.textContent = 'Salvo nesta sessão. Armazenamento entre sessões indisponível — use "Exportar cenários" para não perder.';
+      renderStorageWarning();
+      return;
+    }
+
+    try{
+      var res = await window.storage.set('cenario:' + scenario.id, JSON.stringify(scenario), false);
+      statusEl.textContent = res ? 'Cenário salvo.' : 'Salvo nesta sessão, mas não foi possível persistir entre sessões agora.';
+      if (!res) statusEl.classList.add('error');
+    } catch(e){
+      console.error('saveScenario (storage) failed:', e);
+      statusEl.textContent = 'Salvo nesta sessão, mas não foi possível persistir entre sessões (' + (e && e.message ? e.message : 'erro') + ').';
+      statusEl.classList.add('error');
+    }
+  }
+  document.getElementById('btn-save').addEventListener('click', saveScenario);
+
+  async function deleteScenario(id, name){
+    savedScenarios = savedScenarios.filter(function(s){ return s.id !== id; });
+    delete selectedIds[id];
+    renderScenarioList();
+    renderComparison();
+    showToast('"' + name + '" removido');
+    if (storageAvailable()){
+      try{ await window.storage.delete('cenario:' + id, false); }
+      catch(e){ console.error('deleteScenario (storage) failed:', e); }
+    }
+  }
+
+  function downloadJSON(filename, data){
+    var blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
+    var url = URL.createObjectURL(blob);
+    var a = document.createElement('a');
+    a.href = url; a.download = filename;
+    document.body.appendChild(a); a.click(); document.body.removeChild(a);
+    setTimeout(function(){ URL.revokeObjectURL(url); }, 1000);
+  }
+
+  document.getElementById('btn-export').addEventListener('click', function(){
+    if (!savedScenarios.length){ showToast('Nenhum cenário salvo para exportar'); return; }
+    downloadJSON('cenarios-cana-' + new Date().toISOString().slice(0,10) + '.json', savedScenarios);
+  });
+
+  document.getElementById('input-import').addEventListener('change', async function(e){
+    var file = e.target.files && e.target.files[0];
+    if (!file) return;
+    try{
+      var text = await file.text();
+      var parsed = JSON.parse(text);
+      var list = Array.isArray(parsed) ? parsed : [parsed];
+      var added = 0;
+      for (var i=0; i<list.length; i++){
+        var s = list[i];
+        if (!s || !s.result || !s.inputs) continue;
+        if (!s.id) s.id = uid();
+        upsertLocal(s);
+        added++;
+        if (storageAvailable()){
+          try{ await window.storage.set('cenario:' + s.id, JSON.stringify(s), false); } catch(err){ /* best effort */ }
+        }
+      }
+      renderScenarioList();
+      renderComparison();
+      showToast(added + ' cenário(s) importado(s)');
+    } catch(err){
+      console.error('import failed:', err);
+      showToast('Não foi possível ler esse arquivo — confira se é um .json exportado daqui.');
+    }
+    e.target.value = '';
+  });
+
+  function renderScenarioList(){
+    var box = document.getElementById('scenario-list');
+    var query = (document.getElementById('scenario-search').value || '').trim().toLowerCase();
+    var valid = savedScenarios.filter(function(s){ return s && s.result && typeof s.result.percReceitaCiclo === 'number'; });
+    var visible = query ? valid.filter(function(s){ return s.name.toLowerCase().indexOf(query) !== -1; }) : valid;
+
+    if (!valid.length){
+      box.innerHTML = '<div class="empty-state">Nenhum cenário salvo ainda. Monte um cenário acima e clique em "Salvar cenário".</div>';
+      return;
+    }
+    if (!visible.length){
+      box.innerHTML = '<div class="empty-state">Nenhum cenário encontrado para "' + query + '".</div>';
+      return;
+    }
+    box.innerHTML = '';
+    visible.forEach(function(s){
+      var cls = classify(s.result.percReceitaCiclo);
+      var card = document.createElement('div');
+      card.className = 'scenario-card';
+      card.innerHTML =
+        '<input type="checkbox" class="chk" ' + (selectedIds[s.id] ? 'checked' : '') + ' aria-label="Selecionar ' + s.name + ' para comparação" />' +
+        '<div class="name">' + s.name + '</div>' +
+        '<div class="stats">' +
+          '<span>Receita <b>' + fmtBRL.format(s.result.receitaTon) + '</b></span>' +
+          '<span>Custo <b>' + fmtBRL.format(s.result.custoCicloPonderado) + '</b></span>' +
+          '<span>Saldo <b>' + fmtBRL.format(s.result.saldoCiclo) + '</b></span>' +
+          '<span class="badge ' + cls.key + '"><span class="dot"></span>' + fmtPct(s.result.percReceitaCiclo) + '</span>' +
+        '</div>' +
+        '<div class="actions" style="display:flex; gap:4px;"><button class="small" type="button">Carregar</button><button class="danger-text" type="button">Remover</button></div>';
+      card.querySelector('.chk').addEventListener('change', function(e){
+        if (e.target.checked) selectedIds[s.id] = true; else delete selectedIds[s.id];
+        renderComparison();
+      });
+      card.querySelector('.small').addEventListener('click', function(){ loadScenarioIntoBuilder(s); });
+      card.querySelector('.danger-text').addEventListener('click', function(){ deleteScenario(s.id, s.name); });
+      box.appendChild(card);
+    });
+  }
+  document.getElementById('scenario-search').addEventListener('input', renderScenarioList);
+
+  var chartInstance = null;
+  function renderComparison(){
+    var selected = savedScenarios.filter(function(s){
+      return s && selectedIds[s.id] && s.result && Array.isArray(s.result.perCorte);
+    });
+    var emptyBox = document.getElementById('compare-empty');
+    var content = document.getElementById('compare-content');
+    if (selected.length < 2){
+      content.style.display = 'none';
+      if (chartInstance){ chartInstance.destroy(); chartInstance = null; }
+      emptyBox.innerHTML = '<div class="empty-state">' +
+        (selected.length === 0
+          ? 'Nenhum cenário marcado para comparação ainda.'
+          : '"' + selected[0].name + '" está marcado — marque mais 1 para comparar.') +
+        ' Marque 2 ou mais na lista acima e a comparação aparece aqui automaticamente.' +
+      '</div>';
+      return;
+    }
+    emptyBox.innerHTML = '';
+    content.style.display = 'block';
+
+    var maxCortes = Math.max.apply(null, selected.map(function(s){ return s.result.perCorte.filter(Boolean).length; }));
+    var labels = [];
+    for (var i=1;i<=maxCortes;i++) labels.push(i + 'ºC');
+
+    var legendBox = document.getElementById('compare-legend');
+    legendBox.innerHTML = '';
+    var datasets = selected.map(function(s, idx){
+      var color = seriesColors[idx % seriesColors.length];
+      var data = labels.map(function(_, i){
+        var c = s.result.perCorte[i];
+        return c ? Math.round(c.percReceita * 1000) / 10 : null;
+      });
+      var item = document.createElement('span');
+      item.className = 'item';
+      item.innerHTML = '<span class="sw" style="background:' + color + '"></span>' + s.name;
+      legendBox.appendChild(item);
+      return { label: s.name, data: data, borderColor: color, backgroundColor: color, pointRadius: 4, tension: 0.2, spanGaps: false, borderWidth: 2 };
+    });
+
+    var ctx = document.getElementById('compareChart');
+    if (isCanvasVisible(ctx)){
+    if (chartInstance) chartInstance.destroy();
+    chartInstance = new Chart(ctx, {
+      type: 'line',
+      data: { labels: labels, datasets: datasets },
+      options: {
+        responsive: true, maintainAspectRatio: false,
+        layout: { padding: { top: 26 } },
+        plugins: { legend: { display: false } },
+        scales: {
+          y: { title: { display:true, text:'% da receita' }, ticks: { callback: function(v){ return v + '%'; } }, grid: { color:'#E1E0D5' } },
+          x: { grid: { display:false } }
+        }
+      },
+      plugins: [makeValueLabelPlugin(
+        function(v){ return v + '%'; },
+        function(di){ return 8 + (di % 3) * 12; }
+      )]
+    });
+    }
+
+    var table = document.getElementById('compare-table');
+    var head = '<thead><tr><th>Métrica</th>' + selected.map(function(s){ return '<th>' + s.name + '</th>'; }).join('') + '</tr></thead>';
+    function metricRow(label, fn, isPct){
+      return '<tr><td>' + label + '</td>' + selected.map(function(s){
+        var v = fn(s);
+        return '<td class="' + (v>=0?'pos':'neg') + '">' + (isPct ? fmtPct(v) : fmtBRL.format(v)) + '</td>';
+      }).join('') + '</tr>';
+    }
+    var rows =
+      '<tr><td>Ton no ciclo</td>' + selected.map(function(s){ return '<td>' + fmtNum(s.result.cicloTon,0) + '</td>'; }).join('') + '</tr>' +
+      metricRow('Receita R$/ton', function(s){ return s.result.receitaTon; }) +
+      metricRow('Custo R$/ton (ciclo)', function(s){ return s.result.custoCicloPonderado; }) +
+      metricRow('Saldo R$/ton (ciclo)', function(s){ return s.result.saldoCiclo; }) +
+      metricRow('% da receita', function(s){ return s.result.percReceitaCiclo; }, true) +
+      '<tr><td>Classificação</td>' + selected.map(function(s){
+        var c = classify(s.result.percReceitaCiclo);
+        return '<td><span class="badge ' + c.key + '"><span class="dot"></span>' + c.label + '</span></td>';
+      }).join('') + '</tr>';
+    table.innerHTML = head + '<tbody>' + rows + '</tbody>';
+  }
+
+  // ---------- relatório PDF (via impressão do navegador) ----------
+  function buildPrintReport(){
+    var inputs = readInputs();
+    var result = calcScenario(inputs);
+    var cf = calcCashFlow(inputs);
+    var rows = cf.rows;
+    var cls = classify(result.percReceitaCiclo);
+
+    var taxaMensalPct = parseFloat(document.getElementById('in-taxa-mensal').value) || 0;
+    var irPct = parseFloat(document.getElementById('in-ir-aplicacao').value) || 0;
+    var despesas = rows.map(function(r){ return r.totalDespesas; });
+    var saldosSafra = rows.map(function(r){ return r.saldoSafra; });
+    var fin = calcFinancialComparison(despesas, taxaMensalPct);
+    var irr = calcIRR(saldosSafra);
+    var totalAportes = despesas.reduce(function(a,b){ return a+b; }, 0);
+    var finBruto = fin.balances[fin.balances.length-1];
+    var irCalc = applyIRGanho(finBruto, totalAportes, irPct);
+    var finalCana = rows[rows.length-1].saldoAcumulado;
+    var finalFinanceiro = irCalc.liquido;
+    var canaVenceFinanceiro = finalCana > finalFinanceiro;
+    var breakeven = bisectBreakevenRate(despesas, finalCana, irPct);
+
+    var payback = rows.slice(1).find(function(r){ return r.saldoAcumulado >= 0; });
+
+    var nome = (document.getElementById('in-nome').value || '').trim() || 'Cenário sem nome';
+    var ambienteLabel = document.getElementById('in-ambiente').selectedOptions[0].textContent;
+    var mesLabel = document.getElementById('in-mes-plantio').selectedOptions[0].textContent;
+    var agora = new Date().toLocaleString('pt-BR');
+
+    function chartImg(instance){
+      try{ return instance ? instance.toBase64Image() : null; } catch(e){ return null; }
+    }
+    var prodImg = chartImg(prodChartInstance);
+    var cashImg = chartImg(cashflowChartInstance);
+    var finImg = chartImg(financeChartInstance);
+
+    var html = '';
+
+    // ---- capa ----
+    html += '<div class="rp-cover">' +
+      '<p class="rp-eyebrow">Laudo técnico de viabilidade — fornecedor de cana-de-açúcar</p>' +
+      '<h1 class="rp-title">' + nome + '</h1>' +
+      '<p class="rp-subtitle">Ambiente de produção ' + ambienteLabel + ' · Plantio em ' + mesLabel + '</p>' +
+      '<div class="rp-meta">' +
+        '<span>Classificação: <b>' + cls.label + '</b></span>' +
+        '<span>Saldo do ciclo: <b>' + fmtBRL.format(result.saldoCiclo) + ' (' + fmtPct(result.percReceitaCiclo) + ')</b></span>' +
+        '<span>Gerado em: <b>' + agora + '</b></span>' +
+      '</div>' +
+    '</div>';
+
+    // ---- sumário executivo ----
+    html += '<div class="rp-section"><h2>1. Sumário executivo</h2>' +
+      '<p>Este laudo consolida a análise de viabilidade econômica do investimento em cana-de-açúcar para o cenário <b>' + nome +
+      '</b>, construído a partir da curva de produtividade do ambiente ' + ambienteLabel + ' com plantio em ' + mesLabel +
+      ', referenciada em Demattê &amp; Demattê (2009). A classificação de viabilidade do ciclo é <b>' + cls.label.toUpperCase() + '</b>' +
+      (canaVenceFinanceiro
+        ? ', e o investimento supera o retorno de uma aplicação financeira equivalente nas condições informadas.'
+        : ', e uma aplicação financeira equivalente, nas condições informadas, supera o retorno do investimento em cana.') +
+      '</p>' +
+      '<div class="rp-grid">' +
+        '<div class="rp-metric"><div class="l">Receita R$/ton</div><div class="v">' + fmtBRL.format(result.receitaTon) + '</div></div>' +
+        '<div class="rp-metric"><div class="l">Custo R$/ton (ciclo)</div><div class="v">' + fmtBRL.format(result.custoCicloPonderado) + '</div></div>' +
+        '<div class="rp-metric"><div class="l">Saldo R$/ton (ciclo)</div><div class="v ' + (result.saldoCiclo>=0?'pos':'neg') + '">' + fmtBRL.format(result.saldoCiclo) + '</div></div>' +
+        '<div class="rp-metric"><div class="l">Ton no ciclo</div><div class="v">' + fmtNum(result.cicloTon,0) + '</div></div>' +
+      '</div>' +
+    '</div>';
+
+    // ---- premissas ----
+    html += '<div class="rp-section"><h2>2. Premissas do cenário</h2>' +
+      '<table class="rp-table"><tbody>' +
+        '<tr><td>Ambiente de produção</td><td>' + ambienteLabel + '</td></tr>' +
+        '<tr><td>Mês de plantio</td><td>' + mesLabel + '</td></tr>' +
+        '<tr><td>Kg de ATR / ton cana</td><td>' + fmtNum(inputs.kgATR,2) + '</td></tr>' +
+        '<tr><td>Valor do ATR (R$/Kg)</td><td>' + fmtNum(inputs.precoATR,4) + '</td></tr>' +
+        '<tr><td>Kg de ATR de referência (arrendamento)</td><td>' + fmtNum(inputs.kgAtrRef,2) + '</td></tr>' +
+        '<tr><td>Funrural</td><td>' + fmtNum(inputs.funruralPct,2) + '%</td></tr>' +
+        '<tr><td>Arrendamento (Ton/Alq/Ano)</td><td>' + fmtNum(inputs.arrendTonAlq,2) + '</td></tr>' +
+        '<tr><td>Plantio / implantação (R$/ha)</td><td>' + fmtBRL.format(inputs.plantioHa) + '</td></tr>' +
+        '<tr><td>Tratos culturais médios (R$/ha/ano)</td><td>' + fmtBRL.format(inputs.tratosHa) + '</td></tr>' +
+        '<tr><td>Taxa de juros de referência (aplicação financeira)</td><td>' + fmtNum(taxaMensalPct,2) + '% a.m.</td></tr>' +
+        '<tr><td>IR sobre rendimento da aplicação</td><td>' + fmtNum(irPct,2) + '%</td></tr>' +
+      '</tbody></table>' +
+    '</div>';
+
+    // ---- produtividade ----
+    html += '<div class="rp-section"><h2>3. Curva de produtividade por corte</h2>' +
+      (prodImg ? '<img class="rp-img" src="' + prodImg + '" />' : '') +
+      '<table class="rp-table"><thead><tr><th>Corte</th><th>tch</th></tr></thead><tbody>' +
+      result.perCorte.filter(Boolean).map(function(c){ return '<tr><td>' + c.corte + 'ºC</td><td>' + fmtNum(c.tch,1) + '</td></tr>'; }).join('') +
+      '<tr class="total"><td>Ciclo</td><td>' + fmtNum(result.cicloTon,0) + ' ton total</td></tr>' +
+      '</tbody></table>' +
+    '</div>';
+
+    // ---- custo por corte ----
+    html += '<div class="rp-section"><h2>4. Estrutura de custo por corte (R$/ton)</h2>' +
+      '<table class="rp-table"><thead><tr><th>Corte</th><th>Arrend.</th><th>Arrend. Implant.</th><th>Plantio</th><th>Tratos</th><th>Custo total</th><th>Receita</th><th>Saldo</th><th>% receita</th></tr></thead><tbody>' +
+      result.perCorte.filter(Boolean).map(function(c){
+        return '<tr><td>' + c.corte + 'ºC</td><td>' + fmtBRL.format(c.arrend) + '</td><td>' + fmtBRL.format(c.arrendImplantacao) + '</td><td>' + fmtBRL.format(c.plantio) +
+          '</td><td>' + fmtBRL.format(c.tratos) + '</td><td>' + fmtBRL.format(c.custoFornecedor) + '</td><td>' + fmtBRL.format(c.receita) +
+          '</td><td class="' + (c.saldo>=0?'pos':'neg') + '">' + fmtBRL.format(c.saldo) + '</td><td class="' + (c.saldo>=0?'pos':'neg') + '">' + fmtPct(c.percReceita) + '</td></tr>';
+      }).join('') +
+      '<tr class="total"><td>Ciclo</td><td colspan="4"></td><td>' + fmtBRL.format(result.custoCicloPonderado) + '</td><td>' + fmtBRL.format(result.receitaTon) +
+        '</td><td class="' + (result.saldoCiclo>=0?'pos':'neg') + '">' + fmtBRL.format(result.saldoCiclo) + '</td><td class="' + (result.saldoCiclo>=0?'pos':'neg') + '">' + fmtPct(result.percReceitaCiclo) + '</td></tr>' +
+      '</tbody></table>' +
+    '</div>';
+
+    // ---- fluxo de caixa ----
+    html += '<div class="rp-section"><h2>5. Fluxo de caixa por safra</h2>' +
+      '<p>' + (payback ? 'Payback do investimento no <b>' + payback.label + '</b>.' : 'O investimento não se recupera dentro do ciclo simulado.') + '</p>' +
+      (cashImg ? '<img class="rp-img" src="' + cashImg + '" />' : '') +
+      '<table class="rp-table"><thead><tr><th>Fim do ano</th><th>Arrend.</th><th>Plantio</th><th>Tratos</th><th>Total despesas</th><th>Produção</th><th>Receita</th><th>Saldo safra</th><th>Saldo acum.</th></tr></thead><tbody>' +
+      rows.map(function(r){
+        return '<tr' + (r.label==='0'?' class="total"':'') + '><td>' + r.label + '</td><td>' + (r.arrendamento?fmtBRL.format(r.arrendamento):'—') +
+          '</td><td>' + (r.plantio?fmtBRL.format(r.plantio):'—') + '</td><td>' + (r.tratos?fmtBRL.format(r.tratos):'—') +
+          '</td><td>' + fmtBRL.format(r.totalDespesas) + '</td><td>' + (r.producao?fmtNum(r.producao,1):'—') + '</td><td>' + (r.receita?fmtBRL.format(r.receita):'—') +
+          '</td><td class="' + (r.saldoSafra>=0?'pos':'neg') + '">' + fmtBRL.format(r.saldoSafra) + '</td><td class="' + (r.saldoAcumulado>=0?'pos':'neg') + '">' + fmtBRL.format(r.saldoAcumulado) + '</td></tr>';
+      }).join('') +
+      '</tbody></table>' +
+    '</div>';
+
+    // ---- cana vs. aplicação financeira ----
+    html += '<div class="rp-section"><h2>6. Cana vs. aplicação financeira</h2>' +
+      '<p>Mesmos valores de despesa, mesmos períodos, investidos numa aplicação financeira a ' + fmtNum(taxaMensalPct,2) +
+      '% a.m. (' + fmtPct(fin.taxaAnual) + ' a.a. equivalente), com IR de ' + fmtNum(irPct,2) + '% sobre o ganho. ' +
+      (breakeven && breakeven.infeasible
+        ? (breakeven.direction === 'financeiro_sempre_maior'
+            ? 'Não existe taxa de equilíbrio: a aplicação financeira rende mais que a cana mesmo sem ganho de juros.'
+            : 'Não existe taxa de equilíbrio: a cana rende mais que a aplicação mesmo com juros muito altos.')
+        : 'Taxa de equilíbrio (ponto em que as duas opções empatam): ' + fmtNum(breakeven,3) + '% a.m.') +
+      '</p>' +
+      (finImg ? '<img class="rp-img" src="' + finImg + '" />' : '') +
+      '<div class="rp-grid">' +
+        '<div class="rp-metric"><div class="l">TIR da cana (anual)</div><div class="v">' + (irr!==null?fmtPct(irr):'—') + '</div></div>' +
+        '<div class="rp-metric"><div class="l">Saldo final — Cana</div><div class="v ' + (finalCana>=0?'pos':'neg') + '">' + fmtBRL.format(finalCana) + '</div></div>' +
+        '<div class="rp-metric"><div class="l">Saldo final — Aplicação (líquido)</div><div class="v">' + fmtBRL.format(finalFinanceiro) + '</div></div>' +
+        '<div class="rp-metric"><div class="l">Diferença</div><div class="v ' + (canaVenceFinanceiro?'pos':'neg') + '">' + fmtBRL.format(finalCana-finalFinanceiro) + '</div></div>' +
+      '</div>' +
+    '</div>';
+
+    // ---- comparação de cenários salvos ----
+    var selectedForCompare = savedScenarios.filter(function(s){
+      return s && selectedIds[s.id] && s.result && Array.isArray(s.result.perCorte);
+    });
+    if (selectedForCompare.length >= 2){
+      var compareImg = chartImg(chartInstance);
+      html += '<div class="rp-section"><h2>7. Comparação com outros cenários salvos</h2>' +
+        '<p>Cenários marcados para comparação no simulador: ' + selectedForCompare.map(function(s){ return s.name; }).join(', ') + '.</p>' +
+        (compareImg ? '<img class="rp-img" src="' + compareImg + '" />' : '') +
+        '<table class="rp-table"><thead><tr><th>Métrica</th>' + selectedForCompare.map(function(s){ return '<th>' + s.name + '</th>'; }).join('') + '</tr></thead><tbody>' +
+        '<tr><td>Ton no ciclo</td>' + selectedForCompare.map(function(s){ return '<td>' + fmtNum(s.result.cicloTon,0) + '</td>'; }).join('') + '</tr>' +
+        '<tr><td>Receita R$/ton</td>' + selectedForCompare.map(function(s){ return '<td>' + fmtBRL.format(s.result.receitaTon) + '</td>'; }).join('') + '</tr>' +
+        '<tr><td>Custo R$/ton (ciclo)</td>' + selectedForCompare.map(function(s){ return '<td>' + fmtBRL.format(s.result.custoCicloPonderado) + '</td>'; }).join('') + '</tr>' +
+        '<tr><td>Saldo R$/ton (ciclo)</td>' + selectedForCompare.map(function(s){ return '<td class="' + (s.result.saldoCiclo>=0?'pos':'neg') + '">' + fmtBRL.format(s.result.saldoCiclo) + '</td>'; }).join('') + '</tr>' +
+        '<tr><td>% da receita</td>' + selectedForCompare.map(function(s){ return '<td class="' + (s.result.percReceitaCiclo>=0?'pos':'neg') + '">' + fmtPct(s.result.percReceitaCiclo) + '</td>'; }).join('') + '</tr>' +
+        '<tr><td>Classificação</td>' + selectedForCompare.map(function(s){ return '<td>' + classify(s.result.percReceitaCiclo).label + '</td>'; }).join('') + '</tr>' +
+        '</tbody></table>' +
+      '</div>';
+    }
+
+    // ---- conclusão ----
+    var concl = 'O ciclo analisado apresenta saldo de ' + fmtBRL.format(result.saldoCiclo) + ' por tonelada (' + fmtPct(result.percReceitaCiclo) +
+      ' da receita), classificado como <b>' + cls.label.toUpperCase() + '</b> para o fornecedor. ' +
+      (payback ? 'O investimento recupera o capital investido no ' + payback.label + ' do ciclo. '
+                : 'O investimento não recupera o capital investido dentro do ciclo simulado. ') +
+      (canaVenceFinanceiro
+        ? 'Comparado a uma aplicação financeira equivalente, o investimento em cana se mostra mais vantajoso nas condições informadas.'
+        : 'Comparado a uma aplicação financeira equivalente, nas condições informadas, o investimento em cana não supera o retorno financeiro alternativo.');
+    html += '<div class="rp-section"><h2>' + (selectedForCompare.length >= 2 ? '8' : '7') + '. Conclusão</h2><p>' + concl + '</p></div>';
+
+    html += '<div class="rp-footer">Laudo gerado automaticamente pelo Simulador de Cenários de Viabilidade — Cana-de-Açúcar. ' +
+      'Referência conceitual: DEMATTÊ, J. L. I.; DEMATTÊ, J. A. M. Ambientes de produção como estratégia de manejo na cultura da cana-de-açúcar. ' +
+      'Informações Agronômicas, n. 127, 2009. Este documento é uma simulação para fins de planejamento e não substitui laudo técnico ou contábil formal.</div>';
+
+    document.getElementById('report-content').innerHTML = html;
+  }
+
+  var ORIGINAL_DOCUMENT_TITLE = document.title;
+  function suggestedReportFilename(){
+    var nome = (document.getElementById('in-nome').value || '').trim() || 'Cenario';
+    var dataStr = new Date().toLocaleDateString('pt-BR').split('/').join('-');
+    var safe = nome.replace(/[\\/:*?"<>|]/g, '-').replace(/\s+/g, ' ').trim();
+    return safe + ' - ' + dataStr;
+  }
+
+  document.getElementById('btn-gerar-pdf').addEventListener('click', function(){
+    buildPrintReport();
+    document.title = suggestedReportFilename();
+    setTimeout(function(){ window.print(); }, 60);
+  });
+  window.addEventListener('afterprint', function(){
+    document.title = ORIGINAL_DOCUMENT_TITLE;
+  });
+
+
+  // ---------- navegação por páginas (sidebar) ----------
+  var PAGES = ['builder','cashflow','finance','scenarios','dashboard','report'];
+  var currentPage = 'builder';
+
+  function showPage(pageId){
+    if (PAGES.indexOf(pageId) === -1) return;
+    currentPage = pageId;
+    PAGES.forEach(function(p){
+      var el = document.getElementById('page-' + p);
+      if (el) el.classList.toggle('active', p === pageId);
+    });
+    document.querySelectorAll('.nav-item').forEach(function(btn){
+      btn.classList.toggle('active', btn.getAttribute('data-page') === pageId);
+    });
+    // Recalcula tudo ao trocar de página: gráficos Chart.js precisam do canvas já visível
+    // (com largura/altura reais) para desenhar corretamente — por isso recriamos/atualizamos
+    // os gráficos sempre que a página que os contém acaba de aparecer.
+    renderPreview();
+    renderGoalResult();
+    renderCashFlow();
+    renderFinanceComparison();
+    renderComparison();
+    if (pageId === 'dashboard') renderDashboard();
+    if (pageId === 'report') buildPrintReport();
+    document.getElementById('content-area').scrollTop = 0;
+  }
+
+  document.querySelectorAll('.nav-item').forEach(function(btn){
+    btn.addEventListener('click', function(){ showPage(btn.getAttribute('data-page')); });
+  });
+  document.addEventListener('click', function(e){
+    var btn = e.target.closest('[data-goto]');
+    if (btn) showPage(btn.getAttribute('data-goto'));
+  });
+
+  document.getElementById('btn-toggle-sidebar').addEventListener('click', function(){
+    var sidebar = document.getElementById('sidebar');
+    if (window.innerWidth <= 900){
+      sidebar.classList.toggle('expanded-mobile');
+    } else {
+      sidebar.classList.toggle('collapsed');
+    }
+  });
+
+  // ---------- dashboard ----------
+  var dashTrajChartInstance = null;
+  var dashCostChartInstance = null;
+  var dashboardSelectedScenarioId = null; // null = rascunho atual (em construção)
+  var dashboardSelectionTouched = false;
+  var MES_LABELS = { Dez:'Dezembro', Jan:'Janeiro', Fev:'Fevereiro', Mar:'Março', Abr:'Abril', Mai:'Maio', Jun:'Junho', Jul:'Julho', Ago:'Agosto', Set:'Setembro', Out:'Outubro', Nov:'Novembro' };
+
+  function populateDashboardScenarioSelect(){
+    // Se nada foi escolhido manualmente ainda, prioriza o cenário salvo mais recente em vez do rascunho vazio.
+    if (!dashboardSelectionTouched && !dashboardSelectedScenarioId && savedScenarios.length){
+      dashboardSelectedScenarioId = savedScenarios[0].id;
+    }
+    // Se o cenário selecionado foi removido, cai de volta pro mais recente (ou pro rascunho, se não sobrar nenhum).
+    if (dashboardSelectedScenarioId && !savedScenarios.some(function(s){ return s.id === dashboardSelectedScenarioId; })){
+      dashboardSelectedScenarioId = savedScenarios.length ? savedScenarios[0].id : null;
+    }
+    var sel = document.getElementById('dash-scenario-select');
+    sel.innerHTML = '<option value="">Rascunho atual (em construção)</option>' +
+      savedScenarios.map(function(s){
+        return '<option value="' + s.id + '"' + (s.id === dashboardSelectedScenarioId ? ' selected' : '') + '>' + s.name + '</option>';
+      }).join('');
+    sel.value = dashboardSelectedScenarioId || '';
+  }
+  document.getElementById('dash-scenario-select').addEventListener('change', function(){
+    dashboardSelectionTouched = true;
+    dashboardSelectedScenarioId = this.value || null;
+    renderDashboard();
+  });
+
+  function renderDashboard(){
+    populateDashboardScenarioSelect();
+
+    var selectedScenario = dashboardSelectedScenarioId
+      ? savedScenarios.find(function(s){ return s.id === dashboardSelectedScenarioId; })
+      : null;
+
+    var inputs, nome, ambienteLabel, mesLabel;
+    if (selectedScenario){
+      inputs = selectedScenario.inputs;
+      nome = selectedScenario.name;
+      ambienteLabel = inputs.ambiente || '—';
+      mesLabel = MES_LABELS[inputs.mesPlantio] || inputs.mesPlantio || '—';
+    } else {
+      inputs = readInputs();
+      nome = (document.getElementById('in-nome').value || '').trim() || 'Cenário sem nome';
+      ambienteLabel = document.getElementById('in-ambiente').selectedOptions[0].textContent;
+      mesLabel = document.getElementById('in-mes-plantio').selectedOptions[0].textContent;
+    }
+
+    var result = calcScenario(inputs);
+    var cf = calcCashFlow(inputs);
+    var rows = cf.rows;
+    var cls = classify(result.percReceitaCiclo);
+
+    document.getElementById('dash-header').innerHTML =
+      '<div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:12px;">' +
+        '<div><div style="font-family:var(--font-mono); font-size:11px; letter-spacing:0.06em; text-transform:uppercase; color:var(--cane); margin-bottom:4px;">Ambiente ' + ambienteLabel + ' · Plantio em ' + mesLabel + '</div>' +
+        '<div style="font-family:var(--font-display); font-size:22px; font-weight:500; color:var(--ink);">' + nome + '</div></div>' +
+        '<span class="badge ' + cls.key + '" style="font-size:13px; padding:6px 16px;"><span class="dot"></span>' + cls.label + '</span>' +
+      '</div>';
+
+    var taxaMensalPct = parseFloat(document.getElementById('in-taxa-mensal').value) || 0;
+    var irPct = parseFloat(document.getElementById('in-ir-aplicacao').value) || 0;
+    var despesas = rows.map(function(r){ return r.totalDespesas; });
+    var saldosSafra = rows.map(function(r){ return r.saldoSafra; });
+    var fin = calcFinancialComparison(despesas, taxaMensalPct);
+    var irr = calcIRR(saldosSafra);
+    var totalAportes = despesas.reduce(function(a,b){ return a+b; }, 0);
+    var finBruto = fin.balances[fin.balances.length - 1];
+    var irCalc = applyIRGanho(finBruto, totalAportes, irPct);
+    var finalCana = rows[rows.length - 1].saldoAcumulado;
+    var finalFinanceiro = irCalc.liquido;
+    var canaVenceFinanceiro = finalCana > finalFinanceiro;
+    var payback = rows.slice(1).find(function(r){ return r.saldoAcumulado >= 0; });
+    var breakeven = bisectBreakevenRate(despesas, finalCana, irPct);
+    var breakevenStr = (breakeven && breakeven.infeasible) ? '—' : fmtNum(breakeven, 2) + '% a.m.';
+
+    document.getElementById('dash-kpis').innerHTML =
+      '<div class="dash-kpi-card"><div class="l">Saldo do ciclo</div><div class="v ' + (result.saldoCiclo>=0?'pos':'neg') + '">' + fmtBRL.format(result.saldoCiclo) + '</div><div class="sub">' + fmtPct(result.percReceitaCiclo) + ' da receita</div></div>' +
+      '<div class="dash-kpi-card"><div class="l">Payback</div><div class="v">' + (payback ? payback.label : '—') + '</div><div class="sub">' + (payback ? 'recupera o investimento' : 'não recupera no ciclo') + '</div></div>' +
+      '<div class="dash-kpi-card"><div class="l">TIR da cana (a.a.)</div><div class="v">' + (irr !== null ? fmtPct(irr) : '—') + '</div></div>' +
+      '<div class="dash-kpi-card"><div class="l">Taxa de equilíbrio</div><div class="v" style="font-size:16px;">' + breakevenStr + '</div><div class="sub">cana x aplicação</div></div>' +
+      '<div class="dash-kpi-card"><div class="l">Quem rende mais</div><div class="v" style="font-size:16px; color:' + (canaVenceFinanceiro?'var(--good)':'var(--bad)') + ';">' + (canaVenceFinanceiro ? 'Cana' : 'Aplicação') + '</div></div>';
+
+    // gráfico de trajetória (mesmo dado do Cana x Aplicação, canvas próprio do dashboard)
+    var trajCanvas = document.getElementById('dashTrajChart');
+    var trajLabels = rows.map(function(r){ return r.label === '0' ? 'Ano 0' : r.label; });
+    var trajCana = rows.map(function(r){ return Math.round(r.saldoAcumulado); });
+    var trajFin = fin.balances.map(function(v){ return Math.round(v); });
+    if (dashTrajChartInstance) dashTrajChartInstance.destroy();
+    if (isCanvasVisible(trajCanvas)){
+    dashTrajChartInstance = new Chart(trajCanvas, {
+      type: 'line',
+      data: {
+        labels: trajLabels,
+        datasets: [
+          { label: 'Cana', data: trajCana, borderColor: '#1D5C57', backgroundColor: '#1D5C57', pointRadius: 3, tension: 0.2, borderWidth: 2 },
+          { label: 'Aplicação financeira', data: trajFin, borderColor: '#3A6EA5', backgroundColor: '#3A6EA5', pointRadius: 3, tension: 0.2, borderWidth: 2, borderDash: [6,3] }
+        ]
+      },
+      options: {
+        responsive: true, maintainAspectRatio: false,
+        layout: { padding: { top: 24, bottom: 6 } },
+        plugins: { legend: { display:false } },
+        scales: {
+          y: { title: { display:true, text:'R$' }, grid: { color:'#E1E0D5' } },
+          x: { grid: { display:false } }
+        }
+      },
+      plugins: [makeValueLabelPlugin(
+        function(v){ return fmtNum(v/1000,1) + 'k'; },
+        function(di){ return di === 0 ? 8 : 20; }
+      )]
+    });
+    }
+
+    // gráfico de composição de custo (rosca)
+    var costCanvas = document.getElementById('dashCostChart');
+    var validCortes = result.perCorte.filter(Boolean);
+    var cicloTon = result.cicloTon;
+    function weighted(field){
+      return cicloTon > 0 ? validCortes.reduce(function(s,c){ return s + c[field]*c.tch; }, 0) / cicloTon : 0;
+    }
+    var costArrend = weighted('arrend');
+    var costArrendImpl = weighted('arrendImplantacao');
+    var costPlantio = weighted('plantio');
+    var costTratos = weighted('tratos');
+    var costLabels = ['Arrendamento', 'Arrend. implantação', 'Plantio', 'Tratos culturais'];
+    var costValues = [costArrend, costArrendImpl, costPlantio, costTratos];
+    var costColors = ['#1D5C57', '#4C8C86', '#C9A15D', '#D9BC85'];
+    if (dashCostChartInstance) dashCostChartInstance.destroy();
+    if (isCanvasVisible(costCanvas)){
+    dashCostChartInstance = new Chart(costCanvas, {
+      type: 'doughnut',
+      data: { labels: costLabels, datasets: [{ data: costValues, backgroundColor: costColors, borderWidth: 2, borderColor: '#FFFFFF' }] },
+      options: {
+        responsive: true, maintainAspectRatio: false,
+        cutout: '62%',
+        plugins: { legend: { display:false } }
+      },
+      plugins: [makeValueLabelPlugin(function(v){
+        var total = costValues.reduce(function(a,b){return a+b;},0);
+        return total ? Math.round(v/total*100) + '%' : '';
+      }, function(){ return 0; })]
+    });
+    }
+    document.getElementById('dash-cost-legend').innerHTML = costLabels.map(function(l,i){
+      return '<span class="item"><span class="sw" style="background:' + costColors[i] + '"></span>' + l + ': ' + fmtBRL.format(costValues[i]) + '/ton</span>';
+    }).join('');
+
+    // ranking de cenários salvos
+    var rankBox = document.getElementById('dash-ranking');
+    var validSaved = savedScenarios.filter(function(s){ return s && s.result && typeof s.result.saldoCiclo === 'number'; });
+    if (!validSaved.length){
+      rankBox.innerHTML = '<div class="empty-state">Nenhum cenário salvo ainda — salve pelo menos dois cenários para ver o ranking aqui.</div>';
+    } else {
+      var sorted = validSaved.slice().sort(function(a,b){ return b.result.saldoCiclo - a.result.saldoCiclo; });
+      rankBox.innerHTML = sorted.map(function(s, i){
+        var c = classify(s.result.percReceitaCiclo);
+        var isSelected = s.id === dashboardSelectedScenarioId;
+        return '<div class="dash-rank-row"' + (isSelected ? ' style="background:var(--cane-tint); border-radius:6px; padding-left:8px; padding-right:8px;"' : '') + '>' +
+          '<span class="pos-num">' + (i+1) + '</span>' +
+          '<span class="name">' + s.name + (isSelected ? ' <span style="color:var(--cane-dark); font-weight:400; font-size:11px;">· em análise</span>' : '') + '</span>' +
+          '<span class="badge ' + c.key + '"><span class="dot"></span>' + c.label + '</span>' +
+          '<span class="val">' + fmtBRL.format(s.result.saldoCiclo) + '</span>' +
+          '<span class="val">' + fmtPct(s.result.percReceitaCiclo) + '</span>' +
+        '</div>';
+      }).join('');
+    }
+  }
+
+
+  // ---------- contador de acesso ----------
+  // Usa a CountAPI (countapi.mileshilliard.com) — serviço público, sem cadastro, sem chave.
+  // Cada carregamento da página soma +1. A chave precisa ser única para não colidir com
+  // contadores de outros sites que usem o mesmo serviço.
+  function trackVisit(){
+    var el = document.getElementById('visit-counter');
+    if (!el) return;
+    fetch('https://countapi.mileshilliard.com/api/v1/hit/dagro-sim-investimento-cana-fornecedor-v1')
+      .then(function(res){ return res.json(); })
+      .then(function(data){
+        var n = parseInt(data.value, 10);
+        el.textContent = (isFinite(n) ? n.toLocaleString('pt-BR') : data.value) + ' acessos';
+      })
+      .catch(function(){
+        el.textContent = '';
+      });
+  }
+
+  // ---------- init ----------
+  applySuggestion();
+  loadScenarios();
+  showPage('builder');
+  trackVisit();
+
+})();
+</script>
+</body>
+</html>
