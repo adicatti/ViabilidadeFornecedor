@@ -159,6 +159,8 @@
 
   .masonry-2col{ column-count: 2; column-gap: 1rem; }
   .masonry-2col .calc-card{ break-inside: avoid; -webkit-column-break-inside: avoid; margin-bottom: 1rem; }
+
+  #ctt-calculado-cards.ctt-disabled{ opacity: 0.45; pointer-events: none; filter: grayscale(0.4); }
   @media (max-width: 900px){ .masonry-2col{ column-count: 1; } }
   .calc-card.highlight{ border-left: 3px solid var(--good); }
   .calc-card .metrics-inline{ display:grid; grid-template-columns: repeat(auto-fit, minmax(110px, 1fr)); gap: 10px; margin-top: 2px; }
@@ -681,6 +683,34 @@
       <span class="hint">Usina — Colheita, Transbordo e Transporte</span>
     </div>
 
+    <div class="card" style="margin-bottom: 1.25rem;">
+      <div class="block-head" style="margin-bottom: 0.75rem;">
+        <h2 style="font-size:16px;">Modo do CTT</h2>
+        <span class="hint">Calcular automaticamente (Transporte + CT) ou informar um valor já definido/contratado</span>
+      </div>
+
+      <div class="grid-form" style="grid-template-columns: repeat(2, 1fr);">
+        <div class="field">
+          <label>Modo</label>
+          <select id="in-ctt-modo">
+            <option value="calculado">Calcular automaticamente</option>
+            <option value="informado">Informar valor direto</option>
+          </select>
+        </div>
+        <div class="field" id="ctt-manual-field" style="display:none;">
+          <label>CTT informado <span class="unit">R$/ton — prestação de serviço ou custo já contratado</span></label>
+          <input type="number" id="in-ctt-manual" value="0" step="0.01" />
+        </div>
+      </div>
+      <p style="font-size:12px; color: var(--ink-faint); margin: 0.9rem 0 0;">
+        Algumas usinas já têm o CTT definido (contrato de prestação de serviço, custo fixo negociado) e não
+        precisam do detalhamento por TCH, tiro de colheita, distância e peso — escolha "Informar valor direto"
+        pra pular direto pro número final. Os cards de Transporte e Colheita+Transbordo abaixo ficam
+        desativados nesse modo (não somem os dados, só param de ser usados no cálculo).
+      </p>
+    </div>
+
+    <div id="ctt-calculado-cards">
     <div class="card">
       <div class="block-head" style="margin-bottom: 0.75rem;">
         <h2 style="font-size:16px;">Transporte (T)</h2>
@@ -734,6 +764,7 @@
         arriscaria um resultado sem sentido físico.
       </p>
     </div>
+    </div>
 
     <div class="card" style="margin-top: 1.25rem;">
       <div class="block-head" style="margin-bottom: 0.75rem;">
@@ -743,7 +774,7 @@
 
       <div class="preview-summary metrics-4col" id="usina-resumo-metrics"></div>
 
-      <p style="font-size:12px; color: var(--ink-faint); margin: 1rem 0 0;">
+      <p style="font-size:12px; color: var(--ink-faint); margin: 1rem 0 0;" id="usina-resumo-nota">
         Ainda falta o Apoio (CTa) para fechar o CTTa completo — por ora este resumo soma apenas
         Colheita+Transbordo (CT) e Transporte (T). Some este valor ao custo do Fornecedor (Arrendamento +
         Plantio + Tratos Culturais, aba "Construir cenário") para chegar ao custo total de "cana posta na
@@ -1035,10 +1066,10 @@
       <div class="masonry-2col">
 
         <div class="calc-card">
-          <h3>ART → Fabricação de Açúcar</h3>
+          <h3>ATR → Fabricação de Açúcar</h3>
           <div class="calc-row">
-            <span class="cr-label">ART</span>
-            <input class="cr-input" type="number" id="in-ind-art" value="135.00" step="0.01" />
+            <span class="cr-label">ATR</span>
+            <input class="cr-input" type="number" id="in-ind-atr" value="123.53" step="0.01" />
             <span class="cr-unit">%</span>
           </div>
           <div class="calc-row">
@@ -1084,7 +1115,7 @@
 
         <div class="calc-card">
           <h3>Etanol Hidratado</h3>
-          <p class="calc-note">Distribuição para Destilaria = 100% − Mix</p>
+          <p class="calc-note" id="nota-dist-destilaria">Distribuição para Destilaria = 100% − Mix</p>
           <div class="calc-row">
             <span class="cr-label">Distribuição p/ Destilaria</span>
             <span class="cr-value" id="fator-ind-distdestilaria" style="min-width:auto; font-size:12px; color:var(--ink-faint);">100,00</span>
@@ -1134,7 +1165,7 @@
 
         <div class="calc-card">
           <h3>Açúcar VHP</h3>
-          <p class="calc-note">Retenção de Fábrica = Mix, definido no card acima</p>
+          <p class="calc-note" id="nota-retencao-mix">Retenção de Fábrica = Mix, definido no card acima</p>
           <div class="calc-row">
             <span class="cr-label">Retenção de Fábrica</span>
             <span class="cr-value" id="fator-ind-retencao" style="min-width:auto; font-size:12px; color:var(--ink-faint);">0,00</span>
@@ -1177,12 +1208,13 @@
       </div>
 
       <p style="font-size:12px; color: var(--ink-faint); margin: 1rem 0 0;">
-        Cadeia: ART → Extração → Tratamento de Caldo → Perdas Indeterminadas → Fabricação de Açúcar — daí em
-        diante o modelo se divide em dois ramos, controlados pelo <b>Mix de Produção</b> no topo da página:
-        <b>Açúcar</b> e <b>Destilaria</b>. Bagaço é calculado à parte, direto do fator informado. Quando o
-        Mix está em 0% ou 100%, o ramo sem produção mostra "—" (zero formatado como travessão, convenção
-        usual em modelos financeiros). Preço do Açúcar VHP na Receita vem da precificação completa (NY →
-        Dólar → POL → Elevação → Frete) na aba Comercial. Células verdes são inputs.
+        Cadeia: ATR → ART → Extração → Tratamento de Caldo → Perdas Indeterminadas → Fabricação de
+        Açúcar — daí em diante o modelo se divide em dois ramos, controlados pelo <b>Mix de Produção</b> no
+        topo da página: <b>Açúcar</b> e <b>Destilaria</b>. Bagaço é calculado à parte, direto do fator
+        informado. Quando o Mix está em 0% ou 100%, o ramo sem produção mostra "—" (zero formatado como
+        travessão, convenção usual em modelos financeiros). Preço do Açúcar VHP na Receita vem da
+        precificação completa (NY → Dólar → POL → Elevação → Frete) na aba Comercial. Células verdes são
+        inputs.
       </p>
     </div>
   </section>
@@ -1594,6 +1626,18 @@
       '<div class="metric"><div class="label">CT — Colheita + Transbordo</div><div class="value">' + fmtBRL.format(ct) + '/ton</div></div>';
   }
 
+  // Modo do CTT: 'calculado' soma Transporte (T) + Colheita/Transbordo (CT); 'informado' usa um valor
+  // único que a usina já tem definido (contrato de prestação de serviço, custo fixo negociado etc.).
+  function calcCttTotal(tch, tiro, distancia, peso, modo, manualValue){
+    if (modo === 'informado'){
+      return { ct: null, t: null, total: manualValue };
+    }
+    var ct = calcCT(tch, tiro);
+    var tResult = calcTransporte(distancia, peso);
+    var t = tResult.t !== null ? tResult.t : 0;
+    return { ct: ct, t: t, total: ct + t };
+  }
+
   function renderUsinaResumo(){
     var el = document.getElementById('usina-resumo-metrics');
     if (!el) return;
@@ -1601,19 +1645,46 @@
     var tiro = parseFloat(document.getElementById('in-usina-tiro').value) || 0;
     var distancia = parseFloat(document.getElementById('in-usina-distancia').value) || 0;
     var peso = parseFloat(document.getElementById('in-usina-peso').value) || 0;
-    var ct = calcCT(tch, tiro);
-    var tResult = calcTransporte(distancia, peso);
-    var t = tResult.t !== null ? tResult.t : 0;
-    var total = ct + t;
-    el.innerHTML =
-      '<div class="metric"><div class="label">CT — Colheita + Transbordo</div><div class="value">' + fmtBRL.format(ct) + '/ton</div></div>' +
-      '<div class="metric"><div class="label">T — Transporte</div><div class="value">' + fmtBRL.format(t) + '/ton</div></div>' +
-      '<div class="metric"><div class="label">CT + T (parcial do CTTa)</div><div class="value">' + fmtBRL.format(total) + '/ton</div></div>';
+    var modo = document.getElementById('in-ctt-modo').value;
+    var manual = parseFloat(document.getElementById('in-ctt-manual').value) || 0;
+    var r = calcCttTotal(tch, tiro, distancia, peso, modo, manual);
+    if (modo === 'informado'){
+      el.innerHTML =
+        '<div class="metric"><div class="label">CTT informado</div><div class="value">' + fmtBRL.format(r.total) + '/ton</div></div>';
+    } else {
+      el.innerHTML =
+        '<div class="metric"><div class="label">CT — Colheita + Transbordo</div><div class="value">' + fmtBRL.format(r.ct) + '/ton</div></div>' +
+        '<div class="metric"><div class="label">T — Transporte</div><div class="value">' + fmtBRL.format(r.t) + '/ton</div></div>' +
+        '<div class="metric"><div class="label">CT + T (parcial do CTTa)</div><div class="value">' + fmtBRL.format(r.total) + '/ton</div></div>';
+    }
   }
 
-  // ---------- INDÚSTRIA: Produção (ART → Açúcar / Etanol / Bagaço) ----------
+  function applyCttModo(){
+    var modo = document.getElementById('in-ctt-modo').value;
+    var manualField = document.getElementById('ctt-manual-field');
+    var calcSection = document.getElementById('ctt-calculado-cards');
+    var nota = document.getElementById('usina-resumo-nota');
+    if (modo === 'informado'){
+      manualField.style.display = '';
+      calcSection.classList.add('ctt-disabled');
+      if (nota) nota.innerHTML = 'CTT informado diretamente — os cards de Transporte e Colheita+Transbordo ' +
+        'acima ficam desativados (os valores continuam salvos, só não entram no cálculo). Some este valor ao ' +
+        'custo do Fornecedor (Arrendamento + Plantio + Tratos Culturais, aba "Construir cenário") para chegar ' +
+        'ao custo total de "cana posta na indústria".';
+    } else {
+      manualField.style.display = 'none';
+      calcSection.classList.remove('ctt-disabled');
+      if (nota) nota.innerHTML = 'Ainda falta o Apoio (CTa) para fechar o CTTa completo — por ora este resumo soma apenas ' +
+        'Colheita+Transbordo (CT) e Transporte (T). Some este valor ao custo do Fornecedor (Arrendamento + ' +
+        'Plantio + Tratos Culturais, aba "Construir cenário") para chegar ao custo total de "cana posta na ' +
+        'indústria" — o ponto de partida do bloco industrial (moagem, produção e receita).';
+    }
+  }
+
+  // ---------- INDÚSTRIA: Produção (ATR → ART → Açúcar / Etanol / Bagaço) ----------
+  var FATOR_ATR_PARA_ART = 0.915; // ART = ATR / 0,915 — fator fixo de conversão
   function calcIndustriaProducao(inp){
-    var v = inp.art;
+    var v = inp.atr / FATOR_ATR_PARA_ART;
     var artTotal = v;
     v = v * (inp.extracao/100);        var vExtracao = v;
     v = v * (inp.tratamento/100);      var vTratamento = v;
@@ -1674,7 +1745,7 @@
 
   function readIndustriaInputs(){
     return {
-      art: parseFloat(document.getElementById('in-ind-art').value) || 0,
+      atr: parseFloat(document.getElementById('in-ind-atr').value) || 0,
       extracao: parseFloat(document.getElementById('in-ind-extracao').value) || 0,
       tratamento: parseFloat(document.getElementById('in-ind-tratamento').value) || 0,
       perdas: parseFloat(document.getElementById('in-ind-perdas').value) || 0,
@@ -1706,6 +1777,8 @@
     document.getElementById('mix-label-etanol').textContent = fmtNum(100 - mix, 1) + '%';
     document.getElementById('fator-ind-retencao').textContent = fmtNum(mix, 2);
     document.getElementById('fator-ind-distdestilaria').textContent = fmtNum(100 - mix, 2);
+    document.getElementById('nota-retencao-mix').textContent = 'Retenção de Fábrica = Mix (' + fmtNum(mix, 2) + '%)';
+    document.getElementById('nota-dist-destilaria').textContent = 'Distribuição para Destilaria = 100% − Mix (' + fmtNum(mix, 2) + '%)';
     renderMixDonut(mix);
 
     document.getElementById('val-ind-art-total').textContent = fmtNum(r.artTotal, 0);
@@ -1839,6 +1912,8 @@
     i.tiro = parseFloat(document.getElementById('in-usina-tiro').value) || 0;
     i.distancia = parseFloat(document.getElementById('in-usina-distancia').value) || 0;
     i.peso = parseFloat(document.getElementById('in-usina-peso').value) || 0;
+    i.cttModo = document.getElementById('in-ctt-modo').value;
+    i.cttManual = parseFloat(document.getElementById('in-ctt-manual').value) || 0;
     i.custoEtanolInd = parseFloat(document.getElementById('in-custo-etanol').value) || 0;
     i.custoAcucarInd = parseFloat(document.getElementById('in-custo-acucar').value) || 0;
     i.custoAdmin = parseFloat(document.getElementById('in-custo-admin').value) || 0;
@@ -1855,10 +1930,10 @@
   }
 
   function calcBalancoUsina(inp){
-    var ct = calcCT(inp.tch, inp.tiro);
-    var tR = calcTransporte(inp.distancia, inp.peso);
-    var t = tR.t !== null ? tR.t : 0;
-    var cttTotal = ct + t;
+    var cttResult = calcCttTotal(inp.tch, inp.tiro, inp.distancia, inp.peso, inp.cttModo, inp.cttManual);
+    var ct = cttResult.ct;
+    var t = cttResult.t;
+    var cttTotal = cttResult.total;
 
     var prod = calcIndustriaProducao(inp);
     var custoInd = calcCustoIndustrial(inp.mix, inp.custoAcucarInd, inp.custoEtanolInd, inp.custoAdmin).total;
@@ -1929,7 +2004,7 @@
   // ---------- USINA: Atingir Meta (goal-seek genérico sobre calcBalancoUsina) ----------
   var usinaGoalSeekVars = {
     valorCana: { label: 'Valor da Cana (R$/ton)', lo: 0, hi: 400, decimals: 2, prefix: 'R$ ', suffix: '', fieldId: 'in-com-valorcana' },
-    art: { label: 'ART (Kg ATR/ton cana)', lo: 50, hi: 250, decimals: 2, prefix: '', suffix: ' kg', fieldId: 'in-ind-art' },
+    atr: { label: 'ATR (Kg ATR/ton cana)', lo: 50, hi: 250, decimals: 2, prefix: '', suffix: ' kg', fieldId: 'in-ind-atr' },
     mix: { label: 'Mix de Produção (% Açúcar VHP)', lo: 0, hi: 100, decimals: 1, prefix: '', suffix: '%', fieldId: 'in-ind-mix' },
     ny: { label: 'Açúcar NY (US¢/lb)', lo: 1, hi: 60, decimals: 2, prefix: '', suffix: ' ¢/lb', fieldId: 'in-com-acucarny' },
     etanolHidPreco: { label: 'Etanol Hidratado (R$/L)', lo: 0.3, hi: 6, decimals: 4, prefix: 'R$ ', suffix: '', fieldId: 'in-com-etanolhid' },
@@ -2839,7 +2914,17 @@
     });
   });
 
-  ['in-ind-art','in-ind-extracao','in-ind-tratamento','in-ind-perdas','in-ind-fabricacao',
+  document.getElementById('in-ctt-modo').addEventListener('change', function(){
+    applyCttModo();
+    renderUsinaResumo();
+    renderBalancoUsina();
+  });
+  document.getElementById('in-ctt-manual').addEventListener('input', function(){
+    renderUsinaResumo();
+    renderBalancoUsina();
+  });
+
+  ['in-ind-atr','in-ind-extracao','in-ind-tratamento','in-ind-perdas','in-ind-fabricacao',
    'in-ind-prodkg','in-ind-prodton','in-ind-fermentacao',
    'in-ind-destilaria','in-ind-etanol100','in-ind-etanolhidl','in-ind-etanolhidm3',
    'in-ind-bagacofator','in-ind-bagacolivre','in-ind-cbiofator'].forEach(function(id){
@@ -3012,7 +3097,7 @@
   // Mapeia cada chave do objeto retornado por readBalancoUsinaInputs() para o id do campo no DOM —
   // usado tanto para ler quanto para escrever de volta (ao carregar um cenário salvo).
   var USINA_FIELD_MAP = {
-    art: 'in-ind-art', extracao: 'in-ind-extracao', tratamento: 'in-ind-tratamento', perdas: 'in-ind-perdas',
+    atr: 'in-ind-atr', extracao: 'in-ind-extracao', tratamento: 'in-ind-tratamento', perdas: 'in-ind-perdas',
     fabricacao: 'in-ind-fabricacao', mix: 'in-ind-mix', prodKgFator: 'in-ind-prodkg', prodTonFator: 'in-ind-prodton',
     fermentacao: 'in-ind-fermentacao', destilaria: 'in-ind-destilaria', etanol100: 'in-ind-etanol100',
     etanolHidL: 'in-ind-etanolhidl', etanolHidM3: 'in-ind-etanolhidm3', bagacoFator: 'in-ind-bagacofator',
@@ -3020,7 +3105,8 @@
     valorCana: 'in-com-valorcana', tch: 'in-usina-tch', tiro: 'in-usina-tiro', distancia: 'in-usina-distancia',
     peso: 'in-usina-peso', custoEtanolInd: 'in-custo-etanol', custoAcucarInd: 'in-custo-acucar',
     custoAdmin: 'in-custo-admin', ny: 'in-com-acucarny', dolarCambio: 'in-com-dolar', elevacao: 'in-com-elevacao',
-    frete: 'in-com-frete', etanolHidPreco: 'in-com-etanolhid', cbioPreco: 'in-com-cbio', bagacoPreco: 'in-com-bagaco'
+    frete: 'in-com-frete', etanolHidPreco: 'in-com-etanolhid', cbioPreco: 'in-com-cbio', bagacoPreco: 'in-com-bagaco',
+    cttModo: 'in-ctt-modo', cttManual: 'in-ctt-manual'
   };
 
   function renderUsinaStorageWarning(){
@@ -3123,6 +3209,7 @@
     if (inp.polFator !== undefined) document.getElementById('in-com-pol-fator').value = inp.polFator;
     if (inp.mix !== undefined) document.getElementById('in-ind-mix-num').value = inp.mix;
     document.getElementById('in-usina-nome').value = scenario.name;
+    applyCttModo();
     showPage('usina-balanco');
     renderUsinaTransporte();
     renderUsinaCT();
@@ -3650,19 +3737,24 @@
     // ---- CTT ----
     html += '<div class="rp-section"><h2>3. CTT — Colheita, Transbordo e Transporte</h2>' +
       '<table class="rp-table"><tbody>' +
+      (inp.cttModo === 'informado'
+        ? '<tr><td>CTT informado</td><td>' + fmtBRL.format(r.cttTotal) + '/ton</td></tr>'
+        :
         '<tr><td>TCH</td><td>' + fmtNum(inp.tch,1) + ' t/ha</td></tr>' +
         '<tr><td>Tiro de colheita</td><td>' + fmtNum(inp.tiro,0) + ' m</td></tr>' +
         '<tr><td>CT — Colheita + Transbordo</td><td>' + fmtBRL.format(r.ct) + '/ton</td></tr>' +
         '<tr><td>Distância</td><td>' + fmtNum(inp.distancia,1) + ' km</td></tr>' +
         '<tr><td>Peso médio da viagem</td><td>' + fmtNum(inp.peso,1) + ' ton</td></tr>' +
-        '<tr><td>T — Transporte</td><td>' + fmtBRL.format(r.t) + '/ton</td></tr>' +
+        '<tr><td>T — Transporte</td><td>' + fmtBRL.format(r.t) + '/ton</td></tr>'
+      ) +
       '</tbody></table>' +
     '</div>';
 
     // ---- Produção ----
     html += '<div class="rp-section"><h2>4. Produção industrial</h2>' +
       '<table class="rp-table"><tbody>' +
-        '<tr><td>ART</td><td>' + fmtNum(inp.art,2) + ' kg ATR/ton cana</td></tr>' +
+        '<tr><td>ATR</td><td>' + fmtNum(inp.atr,2) + ' kg ATR/ton cana</td></tr>' +
+        '<tr><td>ART</td><td>' + fmtNum(inp.atr/FATOR_ATR_PARA_ART,2) + ' kg/ton cana</td></tr>' +
         '<tr><td>Mix de Produção (Açúcar VHP)</td><td>' + fmtNum(inp.mix,1) + '%</td></tr>' +
         '<tr><td>Produção Açúcar</td><td>' + fmtNum(prod.prodTon,4) + ' ton/ton cana</td></tr>' +
         '<tr><td>Etanol Hidratado</td><td>' + fmtNum(prod.etanolHidM3,4) + ' m³/ton cana</td></tr>' +
@@ -4006,6 +4098,7 @@
 
   // ---------- init ----------
   applySuggestion();
+  applyCttModo();
   loadScenarios();
   loadUsinaScenarios();
   showPage('capa');
