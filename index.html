@@ -498,7 +498,7 @@
             Modela o custo e a receita de quem recebe a cana: colheita, transbordo e transporte (CTT),
             eficiências industriais até Açúcar VHP, Etanol Hidratado, Bagaço e CBIOs, custo industrial
             ponderado pelo mix de produção, e as cotações comerciais (cana, commodities, câmbio). Fecha num
-            balanço único — custo total × receita — com Atingir Meta para achar o preço da cana, o ATR, o
+            balanço único — custo total × receita — com Solver para achar o preço da cana, o ATR, o
             mix, o raio ou o TCH necessários para o retorno desejado.
           </p>
           <button class="small" type="button" data-goto="usina-ctt">Ver CTT da Usina →</button>
@@ -511,6 +511,11 @@
           use o menu lateral para alternar entre <b>Fornecedor</b> e <b>Usina</b> a qualquer momento.
         </p>
       </div>
+
+      <p style="font-size: 12px; color: var(--ink-faint); text-align:center; margin: 1.25rem 0 0;">
+        Desenvolvido por <b>André Jesus Dicatti</b> · (17) 99726-1985 ·
+        <a href="https://www.linkedin.com/in/andr%C3%A9-jesus-dicatti-76167555" target="_blank" rel="noopener">LinkedIn</a>
+      </p>
     </div>
 
     <div class="page active" id="page-builder">
@@ -656,7 +661,7 @@
 <!-- ===================== ATINGIR META ===================== -->
   <section class="block">
     <div class="block-head">
-      <h2>Atingir meta</h2>
+      <h2>Solver</h2>
       <span class="hint">O simulador mostra o valor necessário para cada variável, todas de uma vez</span>
     </div>
 
@@ -843,7 +848,7 @@
       <p style="font-size:12px; color: var(--ink-faint); margin: 1rem 0 0;">
         Valores de referência em 23/07/2026 — atualize manualmente quando quiser. Valor da Cana: preço pago
         ao Fornecedor, sem indicador público — defina de acordo com sua negociação (é o principal item que o
-        Balanço da Usina testa no Atingir Meta). Açúcar NY: fechamento
+        Balanço da Usina testa no Solver). Açúcar NY: fechamento
         anterior (ICE Futures). Dólar: câmbio USD/BRL do dia. Etanol Hidratado: última semana divulgada pelo
         CEPEA/ESALQ (13-17/07/2026). CBIOs: média ponderada por quantidade negociada, coluna "Preço Do
         Negócio" na B3 (painel interativo, sem valor único fixo — volte lá periodicamente). Bagaço: sempre
@@ -932,7 +937,7 @@
   <section class="block">
     <div class="block-head">
       <h2>Análise de Cenário</h2>
-      <span class="hint">Usina — Cana + CTT + Custo Industrial × Receita, retorno e Atingir Meta</span>
+      <span class="hint">Usina — Cana + CTT + Custo Industrial × Receita, retorno e Solver</span>
     </div>
 
     <div class="card" style="margin-bottom: 1.25rem;">
@@ -966,7 +971,7 @@
 
     <div class="card" style="margin-top: 1.25rem;">
       <div class="block-head" style="margin-bottom: 0.75rem;">
-        <h2 style="font-size:16px;">Atingir Meta — Usina</h2>
+        <h2 style="font-size:16px;">Solver — Usina</h2>
         <span class="hint">Quanto cada variável precisa mudar (sozinha) para chegar na meta de lucro</span>
       </div>
 
@@ -2001,7 +2006,7 @@
     renderBalancoDonut(inp.valorCana, r.cttTotal, r.custoInd);
   }
 
-  // ---------- USINA: Atingir Meta (goal-seek genérico sobre calcBalancoUsina) ----------
+  // ---------- USINA: Solver (goal-seek genérico sobre calcBalancoUsina) ----------
   var usinaGoalSeekVars = {
     valorCana: { label: 'Valor da Cana (R$/ton)', lo: 0, hi: 400, decimals: 2, prefix: 'R$ ', suffix: '', fieldId: 'in-com-valorcana' },
     atr: { label: 'ATR (Kg ATR/ton cana)', lo: 50, hi: 250, decimals: 2, prefix: '', suffix: ' kg', fieldId: 'in-ind-atr' },
